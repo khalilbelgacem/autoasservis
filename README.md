@@ -6,7 +6,7 @@ Simulateur web d'automatique continue (transformée de Laplace, PID, analyse fr�
 
 ## Démo
 
-Une fois GitHub Pages activé : `https://<ton-pseudo>.github.io/<nom-du-repo>/`
+Une fois GitHub Pages activé : [`https://<ton-pseudo>.github.io/<nom-du-repo>/`](https://khalilbelgacem.github.io/autoasservis/)
 
 ## Systèmes simulés (8 modes)
 
