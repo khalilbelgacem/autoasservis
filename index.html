@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Khalil-Lab : Asservissement Automatique Continu</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #e9edf0;
+  --pan: #f7f9fa;
+  --pan-sub: #eff3f6;
+  --ink: #16222d;
+  --mut: #5b6b78;
+  --line: #c3ccd3;
+  --r: #c0392b;
+  --t: #0e7c74;
+  --a: #b7791f;
+  --p: #6b46c1;
+  --grid: #d5dce1;
+  --ok-bg: #d1fae5;
+  --ok-ink: #065f46;
+  --warn-bg: #fef3c7;
+  --warn-ink: #92400e;
+  --err-bg: #fee2e2;
+  --err-ink: #991b1b;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12181d;
+    --pan: #1b232a;
+    --pan-sub: #151c22;
+    --ink: #e4eaee;
+    --mut: #8fa0ad;
+    --line: #33414c;
+    --r: #ff6b57;
+    --t: #3cc9bd;
+    --a: #e0a53b;
+    --p: #a78bfa;
+    --grid: #28343d;
+    --ok-bg: rgba(16, 185, 129, 0.18);
+    --ok-ink: #34d399;
+    --warn-bg: rgba(245, 158, 11, 0.18);
+    --warn-ink: #fbbf24;
+    --err-bg: rgba(239, 68, 68, 0.18);
+    --err-ink: #f87171;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #12181d;
+  --pan: #1b232a;
+  --pan-sub: #151c22;
+  --ink: #e4eaee;
+  --mut: #8fa0ad;
+  --line: #33414c;
+  --r: #ff6b57;
+  --t: #3cc9bd;
+  --a: #e0a53b;
+  --p: #a78bfa;
+  --grid: #28343d;
+  --ok-bg: rgba(16, 185, 129, 0.18);
+  --ok-ink: #34d399;
+  --warn-bg: rgba(245, 158, 11, 0.18);
+  --warn-ink: #fbbf24;
+  --err-bg: rgba(239, 68, 68, 0.18);
+  --err-ink: #f87171;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--grid) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--grid) 55%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--ink);
+  font: 14.5px/1.48 "IBM Plex Sans", system-ui, sans-serif;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Header & System Selector Bar */
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+
+.title-wrap h1 {
+  font: 700 22px "Sora", "IBM Plex Sans", sans-serif;
+  margin: 0;
+  letter-spacing: -0.015em;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.title-wrap h1::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--t);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--t) 25%, transparent);
+  flex-shrink: 0;
+}
+
+.sub {
+  color: var(--mut);
+  font-size: 13px;
+  margin-top: 3px;
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--pan);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.theme-btn:hover { border-color: var(--t); }
+
+.sys-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+@media (max-width: 860px) {
+  .sys-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .sys-bar { grid-template-columns: 1fr; }
+}
+
+.sys-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--pan);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.sys-card:hover {
+  border-color: var(--t);
+  transform: translateY(-1px);
+}
+.sys-card.on {
+  border-color: var(--t);
+  background: color-mix(in srgb, var(--t) 10%, var(--pan));
+  box-shadow: 0 4px 16px -6px color-mix(in srgb, var(--t) 45%, transparent);
+}
+.sys-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--t);
+  flex-shrink: 0;
+}
+.sys-card.on .sys-icon {
+  background: var(--t);
+  color: #fff;
+}
+.sys-info strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.sys-info span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--mut);
+}
+
+/* Main Workspace Layout */
+.app {
+  display: grid;
+  grid-template-columns: 315px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 12px 18px;
+}
+@media (max-width: 920px) {
+  .app { grid-template-columns: 1fr; }
+}
+
+.box {
+  background: var(--pan);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: 0 8px 28px -14px rgba(20, 40, 60, 0.35);
+}
+
+aside .box {
+  display: grid;
+  gap: 10px;
+}
+
+.anim-wrap {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+}
+
+#rd {
+  width: 100%;
+  max-width: 268px;
+  aspect-ratio: 1 / 1;
+  display: block;
+  margin: 0 auto;
+}
+
+.sec-lbl {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mut);
+  margin-bottom: -4px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row button {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+button:hover { border-color: var(--mut); }
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid var(--t);
+  outline-offset: 1px;
+}
+button.on {
+  background: var(--ink);
+  color: var(--pan);
+  border-color: var(--ink);
+  font-weight: 600;
+}
+button.accent {
+  background: var(--t);
+  color: #fff;
+  border-color: var(--t);
+  font-weight: 600;
+}
+button.accent:hover { filter: brightness(1.06); }
+
+.ctrl-grid {
+  display: grid;
+  gap: 7px;
+}
+
+.ctrl-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.ctrl-row .lbl-main {
+  display: flex;
+  flex-direction: column;
+}
+.ctrl-row .lbl-unit {
+  font-size: 11px;
+  color: var(--mut);
+}
+
+.num-grp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+input[type=range] {
+  width: 68px;
+  accent-color: var(--t);
+  cursor: pointer;
+}
+
+input[type=number] {
+  width: 82px;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 13px "IBM Plex Mono", monospace;
+  text-align: right;
+}
+
+.chk-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--bg);
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.chk-grp {
+  display: flex;
+  gap: 12px;
+}
+.chk-grp label, .dist-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  font-weight: 600;
+}
+input[type=checkbox] {
+  accent-color: var(--t);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.plant-box {
+  background: var(--pan-sub);
+  border-left: 3px solid var(--t);
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  color: var(--ink);
+  font-family: "IBM Plex Mono", monospace;
+}
+
+/* Main Analysis Area */
+.top-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.top-tabs button {
+  padding: 7px 13px;
+}
+
+.met {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 10px 0;
+  padding: 8px 12px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+}
+.met span b {
+  color: var(--r);
+  font-weight: 600;
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.badge.warn { background: var(--warn-bg); color: var(--warn-ink); }
+.badge.err { background: var(--err-bg); color: var(--err-ink); }
+
+.canvas-holder {
+  position: relative;
+  width: 100%;
+}
+
+canvas#cv {
+  width: 100%;
+  height: min(62vh, 530px);
+  min-height: 360px;
+  display: block;
+  cursor: crosshair;
+}
+
+.tooltip {
+  position: absolute;
+  pointer-events: none;
+  background: var(--pan);
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font: 12px/1.45 "IBM Plex Mono", monospace;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  z-index: 10;
+  display: none;
+  white-space: nowrap;
+}
+
+/* Block Diagram & Transfer Functions */
+#sch {
+  display: none;
+  padding-top: 6px;
+}
+svg text {
+  fill: var(--ink);
+  font: 12px "IBM Plex Sans", sans-serif;
+}
+svg .bx {
+  fill: var(--pan);
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+svg .ln {
+  stroke: var(--ink);
+  stroke-width: 1.4;
+  fill: none;
+}
+
+.tf {
+  font-size: 13.5px;
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 720px) {
+  .tf { grid-template-columns: 1fr; }
+}
+.tf div {
+  padding: 10px 13px;
+  border-left: 4px solid var(--t);
+  background: var(--bg);
+  border-radius: 8px;
+  border-top: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.tf div:nth-child(2) { border-left-color: var(--a); }
+.tf div:nth-child(3) { border-left-color: var(--r); }
+.tf div:nth-child(4) { border-left-color: var(--p); }
+.tf .math {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12.5px;
+  margin-top: 4px;
+  color: var(--ink);
+}
+.tf .num {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 12px;
+  margin-top: 3px;
+  color: var(--mut);
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script>if(!localStorage.getItem("synum_theme"))document.documentElement.setAttribute("data-theme","dark");</script>
+<style id="v5">
+/* ===== V5 : console de contrôle (verre + néon) ===== */
+:root:not([data-theme="light"]),:root[data-theme="dark"]{--bg:#04060c;--pan:#0c1322;--pan-sub:#0a1020;--ink:#e8f1ff;--mut:#7f93b2;--line:#1d2b45;--r:#ff4d6d;--t:#22e3d0;--a:#ffc233;--p:#9b7bff;--grid:#14213a;--ok-bg:rgba(34,227,208,.14);--ok-ink:#22e3d0;--warn-bg:rgba(255,194,51,.14);--warn-ink:#ffc233;--err-bg:rgba(255,77,109,.16);--err-ink:#ff7d93;color-scheme:dark}
+body{font-family:"Space Grotesk",system-ui,sans-serif;background-color:var(--bg);background-image:radial-gradient(900px 520px at 8% -8%,rgba(34,227,208,.16),transparent 60%),radial-gradient(800px 520px at 96% 4%,rgba(155,123,255,.16),transparent 60%),radial-gradient(900px 600px at 70% 112%,rgba(255,77,109,.12),transparent 60%),radial-gradient(rgba(150,190,255,.11) 1px,transparent 1.3px);background-size:auto,auto,auto,26px 26px;background-attachment:fixed}
+::selection{background:var(--t);color:#04060c}
+.title-wrap h1,h1{font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.025em;background:linear-gradient(95deg,#fff 0%,var(--t) 45%,var(--p) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.title-wrap h1::before,h1::before{-webkit-text-fill-color:initial;background:var(--t);box-shadow:0 0 0 4px rgba(34,227,208,.2),0 0 22px 4px rgba(34,227,208,.7);animation:pls 2.4s ease-in-out infinite}
+@keyframes pls{50%{box-shadow:0 0 0 9px rgba(34,227,208,.05),0 0 30px 8px rgba(34,227,208,.9)}}
+.sub{color:var(--mut)}
+.box,.sys-card,.theme-btn,.plant-box{background:linear-gradient(160deg,rgba(24,36,62,.72),rgba(8,13,26,.72));-webkit-backdrop-filter:blur(14px) saturate(150%);backdrop-filter:blur(14px) saturate(150%);border:1px solid rgba(120,170,255,.16);border-radius:18px;box-shadow:0 18px 50px -22px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.07)}
+.sys-card{border-radius:16px;transition:transform .18s,box-shadow .18s,border-color .18s}
+.sys-card:hover{transform:translateY(-2px);border-color:rgba(34,227,208,.5)}
+.sys-card.on{border-color:var(--t);background:linear-gradient(160deg,rgba(34,227,208,.22),rgba(155,123,255,.14));box-shadow:0 0 0 1px var(--t),0 0 34px -6px rgba(34,227,208,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.sys-icon{background:rgba(34,227,208,.12);color:var(--t);border-radius:12px}.sys-card.on .sys-icon{background:var(--t);color:#04060c;box-shadow:0 0 18px rgba(34,227,208,.7)}
+.sec-lbl{color:var(--t);letter-spacing:.14em;font-weight:700;font-size:11px}
+button{background:rgba(20,32,56,.7);border:1px solid rgba(120,170,255,.2);border-radius:10px;color:var(--ink);font-family:inherit;transition:all .15s}
+button:hover{border-color:var(--t);box-shadow:0 0 18px -4px rgba(34,227,208,.55)}
+button.on{background:linear-gradient(95deg,var(--t),#5aa9ff);color:#04101a;border-color:transparent;font-weight:700;box-shadow:0 0 22px -3px rgba(34,227,208,.8)}
+button.accent{background:linear-gradient(95deg,var(--r),var(--p));color:#fff;border:0;font-weight:700;box-shadow:0 8px 26px -8px rgba(255,77,109,.7)}
+button.accent:hover{filter:brightness(1.12);box-shadow:0 8px 32px -6px rgba(155,123,255,.9)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,rgba(34,227,208,.5),rgba(155,123,255,.35));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--t);box-shadow:0 0 14px rgba(34,227,208,.9);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--t);box-shadow:0 0 14px rgba(34,227,208,.9)}
+input[type=number]{background:rgba(4,8,18,.7);border:1px solid rgba(120,170,255,.22);border-radius:8px;color:var(--t);font-family:"JetBrains Mono",monospace}
+input[type=checkbox]{accent-color:var(--t)}
+.top-tabs button,#tabs button{border-radius:999px}
+.met{background:rgba(4,8,18,.55);border:1px solid rgba(120,170,255,.16);border-radius:14px}
+.met span b{color:var(--t);font-family:"JetBrains Mono",monospace;text-shadow:0 0 14px rgba(34,227,208,.65)}
+.badge{border-radius:999px;font-weight:700;letter-spacing:.04em}
+.canvas-holder,canvas#cv{border-radius:14px}
+.canvas-holder{background:radial-gradient(120% 90% at 50% 0%,rgba(34,227,208,.06),transparent 60%),rgba(3,6,14,.55);border:1px solid rgba(120,170,255,.14)}
+.anim-wrap{background:radial-gradient(circle at 50% 45%,rgba(34,227,208,.12),rgba(3,6,14,.2) 70%);border-radius:18px;box-shadow:inset 0 0 70px rgba(34,227,208,.1),inset 0 0 0 1px rgba(120,170,255,.16)}
+#rd{filter:drop-shadow(0 0 16px rgba(34,227,208,.28))}
+svg .bx{fill:rgba(14,22,42,.92);stroke:#4a6a9c;stroke-width:1.3;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+svg .ln{stroke:#8fb2e8}
+svg text{fill:var(--ink);font-family:"Space Grotesk",sans-serif}
+.tf div{background:rgba(4,8,18,.5);border-radius:12px;border:1px solid rgba(120,170,255,.12)}
+.tf .math,.tf .num{font-family:"JetBrains Mono",monospace;background:rgba(4,8,18,.6);border-radius:8px}
+.tooltip{background:rgba(6,10,22,.92);border:1px solid var(--t);border-radius:10px;backdrop-filter:blur(8px);box-shadow:0 0 24px -6px rgba(34,227,208,.6)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#1d2b45;border-radius:10px}
+@media (prefers-reduced-motion:reduce){h1::before{animation:none}}
+.sys-card.on .sys-info strong{color:#fff}.sys-card.on .sys-info span{color:#bfe9f2}
+.app{grid-template-columns:352px minmax(0,1fr)}@media(max-width:1000px){.app{grid-template-columns:1fr}}
+aside,aside .box,main{min-width:0}aside .box{overflow:hidden}
+.ctrl-row input[type=range]{width:108px;min-width:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-wrap">
+    <h1>Khalil-Lab : Asservissement Automatique Continu</h1>
+    <div class="sub" id="sys-subtitle">Modélisation dynamique, correcteur PID filtré, réponse temporelle et analyse fréquentielle (Bode, Nyquist, Black).</div>
+  </div>
+  <button class="theme-btn" id="theme-btn" title="Basculer le thème clair/sombre">
+    <span id="theme-icon">◐</span>
+    <span id="theme-label">Thème</span>
+  </button>
+</header>
+
+<!-- System Selector Bar -->
+<nav class="sys-bar" id="sys-bar" aria-label="Sélection du système physique"></nav>
+
+<div class="app">
+  <!-- Left Control Panel -->
+  <aside>
+    <div class="box">
+      <div class="anim-wrap">
+        <canvas id="rd" width="480" height="480"></canvas>
+      </div>
+
+      <div class="sec-lbl">Mode d'asservissement</div>
+      <div class="row" id="mode-row"></div>
+
+      <div class="sec-lbl">Type d'entrée r(t)</div>
+      <div class="row" id="sig-row">
+        <button id="sig_step" onclick="setSignal('step')">Échelon</button>
+        <button id="sig_ramp" onclick="setSignal('ramp')">Rampe</button>
+        <button id="sig_sine" onclick="setSignal('sine')">Sinusoïde</button>
+      </div>
+
+      <div class="sec-lbl">Paramètres Consigne &amp; Correcteur</div>
+      <div class="ctrl-grid" id="inp"></div>
+
+      <div class="chk-bar">
+        <div class="chk-grp">
+          <label><input type="checkbox" id="en_p" checked> P</label>
+          <label><input type="checkbox" id="en_i" checked> I</label>
+          <label><input type="checkbox" id="en_d"> D</label>
+        </div>
+        <label class="dist-lbl" title="Applique un échelon de perturbation à t = T_sim / 2">
+          <input type="checkbox" id="en_dist"> Perturbation
+        </label>
+      </div>
+
+      <div class="plant-box" id="plant"></div>
+
+      <div class="row">
+        <button onclick="st=0">Relancer l'essai</button>
+        <button class="accent" onclick="applyOptimal()">Réglage optimal</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="box">
+    <div class="top-tabs" id="tabs"></div>
+    <div class="met" id="met"></div>
+    <div class="canvas-holder">
+      <canvas id="cv"></canvas>
+      <div class="tooltip" id="tip"></div>
+    </div>
+    <div id="sch"></div>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PI = Math.PI;
+
+/* ==========================================================================
+   1. SYSTEM DEFINITIONS & PHYSICAL MODELS
+   ========================================================================== */
+const SYSTEMS = {
+  mcc: {
+    id: "mcc",
+    name: "Moteur à courant continu",
+    short: "Actionneur électromécanique",
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>`,
+    actuator: "Variateur PWM",
+    sensor: "Codeur incrémental",
+    modes: {
+      v: {
+        label: "Vitesse ω (tr/min)",
+        unit: "tr/min",
+        k2Unit: "V/(tr/min)",
+        order: 1,
+        integrator: false,
+        defaults: { cons: 500, K1: 1.2, Ti: 0.08, Td: 0.02, al: 8, K2: 0.002, chg: 50, en: { p: 1, i: 1, d: 0 } },
+        optimal:  { cons: 500, K1: 2.1, Ti: 0.045, Td: 0.01, al: 8, K2: 0.002, chg: 50, en: { p: 1, i: 1, d: 0 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 520 * (1 - 0.35 * d), tau: 0.045 * (1 + 0.6 * d) };
+        }
+      },
+      p: {
+        label: "Position θ (rad)",
+        unit: "rad",
+        k2Unit: "V/rad",
+        order: 1,
+        integrator: true,
+        defaults: { cons: 3.14, K1: 1.4, Ti: 0.8, Td: 0.06, al: 8, K2: 0.35, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        optimal:  { cons: 3.14, K1: 2.2, Ti: 1.2, Td: 0.08, al: 10, K2: 0.45, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          // K' = K_v * (2*pi/60) in rad/s/V
+          return { K: 54.4 * (1 - 0.35 * d), tau: 0.05 * (1 + 0.6 * d) };
+        }
+      }
+    }
+  },
+  antenne: {
+    id: "antenne",
+    name: "Antenne parabolique",
+    short: "Pointage satellite & télécom",
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 13a8 8 0 0 1 8-8"/><path d="M4 9a12 12 0 0 1 12-12" transform="translate(0,4)"/><path d="M6 18c2-5 7-10 12-12l2 2c-2 5-7 10-12 12z"/><path d="M9 21h6M12 15v6"/></svg>`,
+    actuator: "Servomoteur d'axe",
+    sensor: "Résolveur angulaire",
+    modes: {
+      az: {
+        label: "Azimut θ (°)",
+        unit: "°",
+        k2Unit: "V/°",
+        order: 1,
+        integrator: true,
+        defaults: { cons: 60, K1: 1.5, Ti: 1.5, Td: 0.18, al: 8, K2: 0.08, chg: 40, en: { p: 1, i: 0, d: 1 } },
+        optimal:  { cons: 60, K1: 2.4, Ti: 2.0, Td: 0.24, al: 10, K2: 0.11, chg: 40, en: { p: 1, i: 0, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 18 * (1 - 0.25 * d), tau: 0.28 * (1 + 0.7 * d) };
+        }
+      },
+      el: {
+        label: "Élévation φ (°)",
+        unit: "°",
+        k2Unit: "V/°",
+        order: 2,
+        integrator: false,
+        defaults: { cons: 45, K1: 1.1, Ti: 0.35, Td: 0.14, al: 8, K2: 0.8, chg: 50, en: { p: 1, i: 1, d: 1 } },
+        optimal:  { cons: 45, K1: 1.8, Ti: 0.28, Td: 0.22, al: 10, K2: 1.0, chg: 50, en: { p: 1, i: 1, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 1.25 * (1 - 0.15 * d), wn: 5.5 * (1 - 0.25 * d), zeta: 0.35 * (1 + 0.4 * d) };
+        }
+      }
+    }
+  },
+  radar: {
+    id: "radar",
+    name: "Radar de surveillance",
+    short: "Balayage & poursuite cible",
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6.3-6.3"/></svg>`,
+    actuator: "Entraînement tourelle",
+    sensor: "Codeur optique haute rés.",
+    modes: {
+      bal: {
+        label: "Balayage Ω (tr/min)",
+        unit: "tr/min",
+        k2Unit: "V/(tr/min)",
+        order: 1,
+        integrator: false,
+        defaults: { cons: 24, K1: 1.8, Ti: 0.35, Td: 0.05, al: 6, K2: 0.08, chg: 50, en: { p: 1, i: 1, d: 0 } },
+        optimal:  { cons: 24, K1: 3.2, Ti: 0.25, Td: 0.05, al: 8, K2: 0.10, chg: 50, en: { p: 1, i: 1, d: 0 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 16 * (1 - 0.3 * d), tau: 0.32 * (1 + 0.65 * d) };
+        }
+      },
+      trk: {
+        label: "Poursuite cible θ (°)",
+        unit: "°",
+        k2Unit: "V/°",
+        order: 1,
+        integrator: true,
+        defaults: { cons: 120, K1: 1.6, Ti: 1.2, Td: 0.14, al: 8, K2: 0.07, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        optimal:  { cons: 120, K1: 2.5, Ti: 1.5, Td: 0.19, al: 10, K2: 0.09, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 22 * (1 - 0.25 * d), tau: 0.22 * (1 + 0.6 * d) };
+        }
+      }
+    }
+  },
+  drone: {
+    id: "drone",
+    name: "Drone quadrirotor",
+    short: "Stabilisation & vol autonome",
+    icon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M5 5l4 4M19 5l-4 4M5 19l4-4M19 19l-4-4"/><circle cx="5" cy="5" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/></svg>`,
+    actuator: "Mixeur ESC + 4 rotors",
+    sensor: "Centrale inertielle IMU / Baro",
+    modes: {
+      alt: {
+        label: "Altitude z (m)",
+        unit: "m",
+        k2Unit: "N/m",
+        order: 1,
+        integrator: true,
+        defaults: { cons: 12, K1: 1.4, Ti: 1.6, Td: 0.25, al: 8, K2: 0.45, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        optimal:  { cons: 12, K1: 2.1, Ti: 2.2, Td: 0.35, al: 10, K2: 0.55, chg: 50, en: { p: 1, i: 0, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 3.4 * (1 - 0.35 * d), tau: 0.32 * (1 + 0.55 * d) };
+        }
+      },
+      pitch: {
+        label: "Tangage / Assiette θ (°)",
+        unit: "°",
+        k2Unit: "Nm/°",
+        order: 2,
+        integrator: false,
+        defaults: { cons: 20, K1: 1.4, Ti: 0.32, Td: 0.12, al: 10, K2: 0.9, chg: 50, en: { p: 1, i: 1, d: 1 } },
+        optimal:  { cons: 20, K1: 2.3, Ti: 0.25, Td: 0.18, al: 12, K2: 1.1, chg: 50, en: { p: 1, i: 1, d: 1 } },
+        plant: chg => {
+          const d = (chg - 50) / 100;
+          return { K: 1.15 * (1 - 0.2 * d), wn: 7.2 * (1 - 0.25 * d), zeta: 0.28 * (1 + 0.35 * d) };
+        }
+      }
+    }
+  }
+};
+
+/* ==========================================================================
+   2. APPLICATION STATE & CONTROLS
+   ========================================================================== */
+const P = {
+  sys: "mcc",
+  mode: "v",
+  sig: "step",
+  cons: 500,
+  K1: 1.2,
+  Ti: 0.08,
+  Td: 0.02,
+  al: 8,
+  K2: 0.002,
+  chg: 50,
+  en: { p: 1, i: 1, d: 0 },
+  dist: 0
+};
+
+const FIELD_DEFS = [
+  { key: "cons", label: "Consigne", min: -500, max: 1000, step: 1 },
+  { key: "K1",   label: "K₁ (proportionnel)", min: 0, max: 15, step: 0.05 },
+  { key: "Ti",   label: "Tᵢ (intégrale)", unit: "s", min: 0.01, max: 10, step: 0.01 },
+  { key: "Td",   label: "T_d (dérivée)", unit: "s", min: 0, max: 3, step: 0.01 },
+  { key: "al",   label: "α (filtre dérivée)", min: 1, max: 30, step: 0.5 },
+  { key: "K2",   label: "K₂ (adaptation)", min: 0.0001, max: 5, step: 0.001 },
+  { key: "chg",  label: "Charge / Inertie", unit: "%", min: 0, max: 100, step: 1 }
+];
+
+const TABS = [
+  ["rep",  "Réponse (E/S)"],
+  ["sch",  "Schéma-bloc & FT"],
+  ["bode", "Bode"],
+  ["nyq",  "Nyquist"],
+  ["blk",  "Black"]
+];
+
+let tab = "rep";
+let S = null;
+let FR = null;
+let hoverPos = null;
+
+const getSys = () => SYSTEMS[P.sys];
+const getMode = () => SYSTEMS[P.sys].modes[P.mode];
+const getPlant = () => getMode().plant(P.chg);
+
+/* Theme Toggle */
+(function initTheme() {
+  const root = document.documentElement;
+  let saved = localStorage.getItem("synum_theme");
+  if (saved) root.setAttribute("data-theme", saved);
+  $("theme-btn").onclick = () => {
+    const isDark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    const next = isDark ? "light" : "dark";
+    root.setAttribute("data-theme", next);
+    localStorage.setItem("synum_theme", next);
+    draw();
+  };
+})();
+
+/* Build System Selector Cards */
+$("sys-bar").innerHTML = Object.values(SYSTEMS).map(s => `
+  <button class="sys-card" id="sys_${s.id}" onclick="selectSystem('${s.id}')">
+    <div class="sys-icon">${s.icon}</div>
+    <div class="sys-info">
+      <strong>${s.name}</strong>
+      <span>${s.short}</span>
+    </div>
+  </button>
+`).join("");
+
+/* Build Parameter Controls */
+$("inp").innerHTML = FIELD_DEFS.map(f => `
+  <div class="ctrl-row">
+    <div class="lbl-main">
+      <span>${f.label}</span>
+      <span class="lbl-unit" id="u_${f.key}">${f.unit || ""}</span>
+    </div>
+    <div class="num-grp">
+      <input type="range" id="r_${f.key}" min="${f.min}" max="${f.max}" step="${f.step}">
+      <input type="number" step="any" id="f_${f.key}">
+    </div>
+  </div>
+`).join("");
+
+FIELD_DEFS.forEach(f => {
+  const numEl = $("f_" + f.key);
+  const rngEl = $("r_" + f.key);
+  numEl.oninput = e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v)) {
+      P[f.key] = v;
+      rngEl.value = Math.max(rngEl.min, Math.min(rngEl.max, v));
+      upd();
+    }
+  };
+  rngEl.oninput = e => {
+    const v = parseFloat(e.target.value);
+    P[f.key] = v;
+    numEl.value = v;
+    upd();
+  };
+});
+
+["p", "i", "d"].forEach(k => {
+  $("en_" + k).onchange = e => {
+    P.en[k] = e.target.checked ? 1 : 0;
+    upd();
+  };
+});
+$("en_dist").onchange = e => {
+  P.dist = e.target.checked ? 1 : 0;
+  upd();
+};
+
+/* Build Tabs */
+$("tabs").innerHTML = TABS.map(t => `<button id="t_${t[0]}">${t[1]}</button>`).join("");
+TABS.forEach(t => {
+  $("t_" + t[0]).onclick = () => {
+    tab = t[0];
+    hoverPos = null;
+    $("tip").style.display = "none";
+    draw();
+  };
+});
+
+function syncInputsUI() {
+  const m = getMode();
+  $("u_cons").textContent = `(${m.unit})`;
+  $("u_K2").textContent = `(${m.k2Unit})`;
+
+  // Adjust range bounds nicely for setpoint based on unit
+  const rCons = $("r_cons");
+  if (m.unit === "tr/min" && P.sys === "mcc") {
+    rCons.min = -1000; rCons.max = 1000; rCons.step = 10;
+  } else if (m.unit === "°") {
+    rCons.min = -180; rCons.max = 180; rCons.step = 1;
+  } else if (m.unit === "rad") {
+    rCons.min = -6.28; rCons.max = 6.28; rCons.step = 0.05;
+  } else {
+    rCons.min = 0; rCons.max = 50; rCons.step = 0.5;
+  }
+
+  FIELD_DEFS.forEach(f => {
+    $("f_" + f.key).value = P[f.key];
+    const r = $("r_" + f.key);
+    r.value = Math.max(parseFloat(r.min), Math.min(parseFloat(r.max), P[f.key]));
+  });
+  ["p", "i", "d"].forEach(k => $("en_" + k).checked = !!P.en[k]);
+  $("en_dist").checked = !!P.dist;
+}
+
+function selectSystem(sysId) {
+  P.sys = sysId;
+  Object.keys(SYSTEMS).forEach(k => $("sys_" + k).classList.toggle("on", k === sysId));
+  const modes = SYSTEMS[sysId].modes;
+  const modeKeys = Object.keys(modes);
+  $("mode-row").innerHTML = modeKeys.map(mk =>
+    `<button id="m_${mk}" onclick="selectMode('${mk}')">${modes[mk].label}</button>`
+  ).join("");
+  selectMode(modeKeys[0]);
+}
+
+function selectMode(modeKey) {
+  P.mode = modeKey;
+  const modes = getSys().modes;
+  Object.keys(modes).forEach(mk => $("m_" + mk).classList.toggle("on", mk === modeKey));
+  const def = modes[modeKey].defaults;
+  Object.assign(P, {
+    cons: def.cons,
+    K1: def.K1,
+    Ti: def.Ti,
+    Td: def.Td,
+    al: def.al,
+    K2: def.K2,
+    chg: def.chg,
+    en: { ...def.en }
+  });
+  syncInputsUI();
+  upd();
+}
+
+function applyOptimal() {
+  const opt = getMode().optimal;
+  Object.assign(P, {
+    K1: opt.K1,
+    Ti: opt.Ti,
+    Td: opt.Td,
+    al: opt.al,
+    K2: opt.K2,
+    en: { ...opt.en }
+  });
+  syncInputsUI();
+  upd();
+}
+
+function setSignal(sig) {
+  P.sig = sig;
+  ["step", "ramp", "sine"].forEach(s => $("sig_" + s).classList.toggle("on", s === sig));
+  upd();
+}
+
+/* ==========================================================================
+   3. COMPLEX ARITHMETIC & 4TH-ORDER RUNGE-KUTTA (RK4) TIME SIMULATION
+   ========================================================================== */
+const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cd = (a, b) => {
+  const n = b[0] * b[0] + b[1] * b[1] || 1e-30;
+  return [(a[0] * b[0] + a[1] * b[1]) / n, (a[1] * b[0] - a[0] * b[1]) / n];
+};
+
+function refSignal(t, Tsim) {
+  if (P.sig === "step") return P.cons;
+  if (P.sig === "ramp") return P.cons * (t / Tsim);
+  // Sinusoïde centered on 0.5*cons with amplitude 0.5*cons so it stays clean and visible
+  const freq = (2 * PI) / (Tsim * 0.5);
+  return P.cons * (0.5 - 0.5 * Math.cos(freq * t));
+}
+
+function sim() {
+  const m = getMode();
+  const pl = getPlant();
+  const Tsim = 6.4;
+  const dt = 0.001; // 1 ms step with RK4 gives very high accuracy
+  const N = Math.round(Tsim / dt);
+  const Ti = Math.max(P.Ti, 1e-4);
+  const Td = Math.max(P.Td, 1e-4);
+  const al = Math.max(P.al, 1);
+
+  // State vector x:
+  // x[0]: integral of error (si)
+  // x[1]: filtered derivative internal state (z)
+  // x[2]: plant state 1 (y or dy/dt)
+  // x[3]: plant state 2 (y for 2nd-order / integrator systems)
+  let x = [0, 0, 0, 0];
+
+  const out = { t: [], r: [], y: [], e: [], u: [], aux: [], Tsim };
+
+  function evalControlAndDerivs(t, st) {
+    const r = refSignal(t, Tsim);
+    const y = (m.order === 1 && !m.integrator) ? st[2] : st[3];
+    const err = r - y;
+
+    // Filtered derivative: D(s) = Td*s / (1 + (Td/al)*s)
+    // State realization: dz/dt = (al / Td) * (-z - al * err), out_d = al * err + z
+    const dOut = P.en.d ? (al * err + st[1]) : 0;
+    const pOut = P.en.p ? (P.K1 * err) : 0;
+    const iOut = P.en.i ? (st[0] / Ti) : 0;
+
+    let u = P.K2 * (pOut + iOut + dOut);
+    // Realistic actuator saturation guard to prevent numerical NaN overflow
+    const uMax = Math.max(Math.abs(P.cons) * 50, 5000);
+    if (u > uMax) u = uMax;
+    if (u < -uMax) u = -uMax;
+
+    // External step disturbance injected at t >= Tsim / 2
+    const dist = (P.dist && t >= Tsim * 0.5) ? (0.25 * (Math.abs(P.cons) || 1) / Math.max(pl.K, 0.1)) : 0;
+    const uEff = u + dist;
+
+    const dsi = P.en.i ? err : 0;
+    const dz = P.en.d ? (al / Td) * (-st[1] - al * err) : 0;
+
+    let dx2 = 0, dx3 = 0;
+    if (m.order === 1 && !m.integrator) {
+      // G(s) = K / (1 + tau*s)
+      dx2 = (pl.K * uEff - st[2]) / pl.tau;
+    } else if (m.order === 1 && m.integrator) {
+      // G(s) = K / [s * (1 + tau*s)] -> st[2] = velocity, st[3] = position
+      dx2 = (pl.K * uEff - st[2]) / pl.tau;
+      dx3 = st[2];
+    } else {
+      // 2nd order: G(s) = K * wn^2 / (s^2 + 2*zeta*wn*s + wn^2)
+      // st[3] = y, st[2] = dy/dt
+      dx2 = pl.wn * pl.wn * (pl.K * uEff - st[3]) - 2 * pl.zeta * pl.wn * st[2];
+      dx3 = st[2];
+    }
+
+    return { dx: [dsi, dz, dx2, dx3], r, y, err, u, aux: st[2] };
+  }
+
+  for (let i = 0; i <= N; i++) {
+    const t = i * dt;
+    const k1 = evalControlAndDerivs(t, x);
+
+    if (i % 4 === 0) {
+      out.t.push(t);
+      out.r.push(k1.r);
+      out.y.push(k1.y);
+      out.e.push(k1.err);
+      out.u.push(k1.u);
+      out.aux.push(k1.aux);
+    }
+
+    if (!isFinite(k1.y) || Math.abs(k1.y) > 1e7) {
+      out.diverged = true;
+      break;
+    }
+
+    // RK4 integration step
+    const x2 = x.map((v, idx) => v + 0.5 * dt * k1.dx[idx]);
+    const k2 = evalControlAndDerivs(t + 0.5 * dt, x2);
+
+    const x3 = x.map((v, idx) => v + 0.5 * dt * k2.dx[idx]);
+    const k3 = evalControlAndDerivs(t + 0.5 * dt, x3);
+
+    const x4 = x.map((v, idx) => v + dt * k3.dx[idx]);
+    const k4 = evalControlAndDerivs(t + dt, x4);
+
+    for (let idx = 0; idx < 4; idx++) {
+      x[idx] += (dt / 6) * (k1.dx[idx] + 2 * k2.dx[idx] + 2 * k3.dx[idx] + k4.dx[idx]);
+    }
+  }
+  return out;
+}
+
+/* ==========================================================================
+   4. FREQUENCY DOMAIN ANALYSIS (BODE, NYQUIST, BLACK)
+   ========================================================================== */
+function freq() {
+  const m = getMode();
+  const pl = getPlant();
+  const Ti = Math.max(P.Ti, 1e-4);
+  const Td = Math.max(P.Td, 1e-4);
+  const al = Math.max(P.al, 1);
+
+  const o = { w: [], g: [], p: [], re: [], im: [] };
+  let prevPhase = null;
+
+  for (let k = 0; k < 600; k++) {
+    const w = Math.pow(10, -1.5 + 5 * k / 599); // 0.0316 to 3162 rad/s
+    let G;
+    if (m.order === 1 && !m.integrator) {
+      G = cd([pl.K, 0], [1, w * pl.tau]);
+    } else if (m.order === 1 && m.integrator) {
+      G = cd([pl.K, 0], [-w * w * pl.tau, w]);
+    } else {
+      // K / (1 - (w/wn)^2 + j * 2*zeta*(w/wn))
+      const u = w / pl.wn;
+      G = cd([pl.K, 0], [1 - u * u, 2 * pl.zeta * u]);
+    }
+
+    // Controller C(jw) = K2 * [ P + I/(jw) + D*jw / (1 + jw*Td/al) ]
+    let C = [P.en.p * P.K1, P.en.i ? (-1 / (Ti * w)) : 0];
+    if (P.en.d) {
+      const D = cd([0, w * Td], [1, (w * Td) / al]);
+      C = [C[0] + D[0], C[1] + D[1]];
+    }
+    const L = cm([P.K2 * C[0], P.K2 * C[1]], G);
+
+    let ph = (Math.atan2(L[1], L[0]) * 180) / PI;
+    if (prevPhase !== null) {
+      while (ph - prevPhase > 180) ph -= 360;
+      while (ph - prevPhase < -180) ph += 360;
+    }
+    prevPhase = ph;
+
+    const mag = Math.hypot(L[0], L[1]);
+    o.w.push(w);
+    o.g.push(20 * Math.log10(Math.max(mag, 1e-12)));
+    o.p.push(ph);
+    o.re.push(L[0]);
+    o.im.push(L[1]);
+  }
+  return o;
+}
+
+const fmt = n => (isFinite(n) && Math.abs(n) < 1e7) ? String(Number(n.toPrecision(3))) : "—";
+
+function computeMargins() {
+  let pm = null, wcp = null, gm = null, wcg = null;
+  for (let i = 1; i < FR.w.length; i++) {
+    // Gain crossover (0 dB)
+    if ((FR.g[i - 1] >= 0 && FR.g[i] < 0) || (FR.g[i - 1] <= 0 && FR.g[i] > 0)) {
+      const f = (0 - FR.g[i - 1]) / (FR.g[i] - FR.g[i - 1]);
+      const ph = FR.p[i - 1] + f * (FR.p[i] - FR.p[i - 1]);
+      wcp = FR.w[i - 1] + f * (FR.w[i] - FR.w[i - 1]);
+      pm = 180 + ph;
+    }
+    // Phase crossover (-180 deg)
+    if ((FR.p[i - 1] > -180 && FR.p[i] <= -180) || (FR.p[i - 1] < -180 && FR.p[i] >= -180)) {
+      const f = (-180 - FR.p[i - 1]) / (FR.p[i] - FR.p[i - 1]);
+      const g = FR.g[i - 1] + f * (FR.g[i] - FR.g[i - 1]);
+      wcg = FR.w[i - 1] + f * (FR.w[i] - FR.w[i - 1]);
+      gm = -g;
+    }
+  }
+  return { pm, wcp, gm, wcg };
+}
+
+function updateMetrics() {
+  const m = getMode();
+  const mg = computeMargins();
+  if (S.diverged) {
+    $("met").innerHTML = `<span class="badge err">Système Instable</span><span>La réponse temporelle diverge. Réduisez K₁/K₂ ou activez l'action D.</span>`;
+    return;
+  }
+
+  const Y = S.y;
+  const n = Y.length;
+  const tail = Math.min(40, n);
+  let yf = 0;
+  for (let i = n - tail; i < n; i++) yf += Y[i] / tail;
+
+  const rf = S.r[n - 1];
+  const errStat = rf - yf;
+
+  // Step-specific metrics
+  let osStr = "—", trStr = "—";
+  if (P.sig === "step" && Math.abs(rf) > 1e-6) {
+    const peak = rf >= 0 ? Math.max(...Y) : Math.min(...Y);
+    const os = rf >= 0 ? Math.max(0, (peak - yf) / Math.abs(yf) * 100) : Math.max(0, (yf - peak) / Math.abs(yf) * 100);
+    osStr = fmt(os) + " %";
+
+    const band = 0.05 * Math.abs(rf);
+    const searchLimit = P.dist ? Math.floor(n * 0.49) : n - 1;
+    for (let i = searchLimit; i >= 0; i--) {
+      if (Math.abs(Y[i] - rf) > band) {
+        if (i < searchLimit) trStr = fmt(S.t[i]) + " s";
+        break;
+      }
+    }
+  }
+
+  // Stability classification
+  let badge = `<span class="badge ok">Stable</span>`;
+  if ((mg.pm !== null && mg.pm < 0) || (mg.gm !== null && mg.gm < 0)) {
+    badge = `<span class="badge err">Instable</span>`;
+  } else if ((mg.pm !== null && mg.pm < 25) || (mg.gm !== null && mg.gm < 4)) {
+    badge = `<span class="badge warn">Marge Faible</span>`;
+  }
+
+  $("met").innerHTML = `
+    ${badge}
+    <span>Sortie finale <b>${fmt(yf)} ${m.unit}</b></span>
+    <span>Erreur <b>${fmt(errStat)} ${m.unit}</b></span>
+    <span>Dépassement <b>${osStr}</b></span>
+    <span>t<sub>r5%</sub> <b>${trStr}</b></span>
+    <span>M<sub>φ</sub> <b>${mg.pm !== null ? fmt(mg.pm) + "°" : "∞"}</b></span>
+    <span>M<sub>G</sub> <b>${mg.gm !== null ? fmt(mg.gm) + " dB" : "∞"}</b></span>
+  `;
+}
+
+/* ==========================================================================
+   5. DYNAMIC BLOCK DIAGRAM & TRANSFER FUNCTIONS
+   ========================================================================== */
+function renderSchema() {
+  const sys = getSys();
+  const m = getMode();
+  const pl = getPlant();
+  const e = P.en;
+  const op = k => e[k] ? 1 : 0.3;
+
+  let gSym = "", gNum = "";
+  if (m.order === 1 && !m.integrator) {
+    gSym = "G(s) = K / (1 + τ·s)";
+    gNum = `G(s) = ${fmt(pl.K)} / (1 + ${fmt(pl.tau)}·s)`;
+  } else if (m.order === 1 && m.integrator) {
+    gSym = "G(s) = K / [ s·(1 + τ·s) ]";
+    gNum = `G(s) = ${fmt(pl.K)} / [ s·(1 + ${fmt(pl.tau)}·s) ]`;
+  } else {
+    gSym = "G(s) = K / [ 1 + (2ζ/ωₙ)s + s²/ωₙ² ]";
+    gNum = `G(s) = ${fmt(pl.K)} / [ 1 + ${fmt(2 * pl.zeta / pl.wn)}s + ${fmt(1 / (pl.wn * pl.wn))}s² ]`;
+  }
+
+  const cTerms = [];
+  if (e.p) cTerms.push(`${fmt(P.K1)}`);
+  if (e.i) cTerms.push(`1/(${fmt(P.Ti)}s)`);
+  if (e.d) cTerms.push(`${fmt(P.Td)}s/(1+${fmt(P.Td / P.al)}s)`);
+  const cNum = `C(s) = ${fmt(P.K2)} · [ ${cTerms.length ? cTerms.join(" + ") : "0"} ]`;
+
+  const bk = (x, y, w, h, c, title, line1, line2, opacity = 1) => `
+    <g opacity="${opacity}">
+      <rect class="bx" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>
+      <rect x="${x}" y="${y + 6}" width="5" height="${h - 12}" rx="2" fill="var(${c})"/>
+      <text x="${x + 14}" y="${y + 20}" style="font-weight:700;font-size:12.5px">${title}</text>
+      ${line1 ? `<text x="${x + 14}" y="${y + 38}" style="font-family:'IBM Plex Mono',monospace;font-size:11.5px">${line1}</text>` : ""}
+      ${line2 ? `<text x="${x + 14}" y="${y + 54}" style="fill:var(--mut);font-size:11px">${line2}</text>` : ""}
+    </g>
+  `;
+  const lb = (x, y, txt) => `<text x="${x}" y="${y}" style="font-style:italic;fill:var(--mut);font-weight:600">${txt}</text>`;
+
+  return `
+    <svg viewBox="0 0 920 355" width="100%" role="img" aria-label="Schéma-bloc de l'asservissement">
+      <defs>
+        <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+          <path d="M0 0L8 4L0 8z" fill="currentColor"/>
+        </marker>
+      </defs>
+      <g style="color:var(--ink)">
+        <!-- PID Container -->
+        <rect x="225" y="12" width="286" height="272" rx="14" style="fill:var(--bg);stroke:var(--mut);stroke-dasharray:5 4"/>
+        <text x="240" y="31" style="font-weight:700;fill:var(--mut);font-size:12px">CORRECTEUR P.I.D. PARALLÈLE</text>
+
+        <!-- Setpoint -->
+        ${bk(10, 128, 104, 58, "--t", "Consigne", "R = " + fmt(P.cons), m.unit + " (" + P.sig + ")")}
+        <path class="ln" d="M114 157H165" marker-end="url(#ar)"/>
+
+        <!-- Comparator -->
+        <circle class="bx" cx="180" cy="157" r="15"/>
+        <text x="160" y="143" style="font-weight:700">+</text>
+        <text x="188" y="189" style="font-weight:700">−</text>
+        ${lb(132, 149, "r(t)")}
+        ${lb(199, 148, "ε(t)")}
+
+        <!-- Split to P, I, D -->
+        <path class="ln" d="M195 157H210M210 77V235"/>
+        <path class="ln" d="M210 77H240" marker-end="url(#ar)"/>
+        <path class="ln" d="M210 157H240" marker-end="url(#ar)"/>
+        <path class="ln" d="M210 235H240" marker-end="url(#ar)"/>
+
+        ${bk(240, 46, 240, 62, "--r", "Action Proportionnelle", "P(s) = K₁", "K₁ = " + fmt(P.K1), op("p"))}
+        ${bk(240, 126, 240, 62, "--t", "Action Intégrale", "I(s) = 1 / (Tᵢ·s)", "Tᵢ = " + fmt(P.Ti) + " s", op("i"))}
+        ${bk(240, 206, 240, 62, "--a", "Dérivée Filtrée", "D(s) = T_d·s / (1 + T_d·s/α)", "T_d = " + fmt(P.Td) + " s, α = " + fmt(P.al), op("d"))}
+
+        <!-- Summing Junction -->
+        <path class="ln" d="M480 77H525V157H535" marker-end="url(#ar)"/>
+        <path class="ln" d="M480 157H535" marker-end="url(#ar)"/>
+        <path class="ln" d="M480 235H525V157"/>
+        <circle class="bx" cx="552" cy="157" r="16"/>
+        <text x="546" y="162" style="font-size:15px;font-weight:700">Σ</text>
+
+        <!-- Pre-actuator Gain K2 -->
+        <path class="ln" d="M568 157H586" marker-end="url(#ar)"/>
+        ${bk(586, 128, 106, 58, "--a", "Gain K₂", "K₂ = " + fmt(P.K2), sys.actuator)}
+
+        <!-- Command Signal -->
+        <path class="ln" d="M692 157H728" marker-end="url(#ar)"/>
+        ${lb(697, 148, "u(t)")}
+
+        <!-- Physical Plant -->
+        ${bk(728, 118, 174, 76, "--r", sys.name, gSym, "Charge : " + P.chg + " %")}
+
+        <!-- External Disturbance -->
+        <g opacity="${P.dist ? 1 : 0.35}">
+          ${bk(738, 18, 154, 52, "--p", "Perturbation", P.dist ? "Active à t = 3.2 s" : "Désactivée", "Échelon externe")}
+          <path class="ln" d="M815 70V118" marker-end="url(#ar)"/>
+        </g>
+
+        <!-- Output & Feedback Loop -->
+        <path class="ln" d="M902 157H912V320H755" marker-end="url(#ar)"/>
+        ${lb(875, 148, "y(t)")}
+
+        ${bk(595, 294, 160, 52, "--t", "Capteur", sys.sensor, "Retour unitaire H_c = 1")}
+        <path class="ln" d="M595 320H180V172" marker-end="url(#ar)"/>
+        ${lb(360, 312, "Mesure y(t)")}
+      </g>
+    </svg>
+
+    <div class="tf">
+      <div>
+        <strong>1. Correcteur PID filtré C(s)</strong>
+        <div class="math">C(s) = K₂ · [ K₁ + 1/(Tᵢ·s) + T_d·s / (1 + (T_d/α)·s) ]</div>
+        <div class="num">${cNum}</div>
+      </div>
+      <div>
+        <strong>2. Procédé physique G(s) — ${m.label}</strong>
+        <div class="math">${gSym}</div>
+        <div class="num">${gNum}</div>
+      </div>
+      <div>
+        <strong>3. Fonction de transfert en Boucle Ouverte L(s)</strong>
+        <div class="math">L(s) = C(s) · G(s)</div>
+        <div class="num">Utilisée pour les critères de stabilité (Bode, Nyquist, Black)</div>
+      </div>
+      <div>
+        <strong>4. Fonction de transfert en Boucle Fermée H(s)</strong>
+        <div class="math">H(s) = Y(s) / R(s) = L(s) / (1 + L(s))</div>
+        <div class="num">Asservissement à retour unitaire • Entrée : ${P.sig.toUpperCase()}</div>
+      </div>
+    </div>
+  `;
+}
+
+/* ==========================================================================
+   6. PLOTTING ENGINE (TIME RESPONSE, BODE, NYQUIST, BLACK + HOVER TOOLTIP)
+   ========================================================================== */
+const cv = $("cv");
+const X = cv.getContext("2d");
+const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+let activePlots = [];
+
+function nice(a, b, n) {
+  const s = (b - a) / n;
+  if (!isFinite(s) || s <= 0) return [a];
+  const m = Math.pow(10, Math.floor(Math.log10(s)));
+  const f = s / m;
+  const st = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * m;
+  const o = [];
+  for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(v);
+  return o;
+}
+
+function plot(R, series, opts) {
+  const lg = opts.xlog ? Math.log10 : v => v;
+  let [x0, x1, y0, y1] = opts.view || [1e9, -1e9, 1e9, -1e9];
+
+  if (!opts.view) {
+    series.forEach(s => {
+      if (s.ignoreBounds) return;
+      s.x.forEach((v, i) => {
+        const xv = lg(v);
+        const yv = s.y[i];
+        if (isFinite(xv) && isFinite(yv)) {
+          x0 = Math.min(x0, xv);
+          x1 = Math.max(x1, xv);
+          y0 = Math.min(y0, yv);
+          y1 = Math.max(y1, yv);
+        }
+      });
+    });
+  }
+  if (opts.yc) {
+    y0 = Math.max(y0, opts.yc[0]);
+    y1 = Math.min(y1, opts.yc[1]);
+  }
+  if (!opts.view) {
+    const dy = (y1 - y0) || 1;
+    y0 -= dy * 0.08;
+    y1 += dy * 0.08;
+  }
+  if (x1 <= x0) x1 = x0 + 1;
+
+  const px = v => R.x + ((lg(v) - x0) / (x1 - x0)) * R.w;
+  const py = v => R.y + R.h - ((v - y0) / (y1 - y0)) * R.h;
+
+  X.fillStyle = css("--bg");
+  X.fillRect(R.x, R.y, R.w, R.h);
+
+  X.font = "11.5px 'IBM Plex Mono', monospace";
+  X.fillStyle = css("--mut");
+  X.strokeStyle = css("--grid");
+  X.lineWidth = 1;
+  X.setLineDash([2, 3]);
+
+  const xTicks = opts.xlog
+    ? nice(x0, x1, Math.ceil(x1 - x0)).map(k => Math.pow(10, Math.round(k)))
+    : nice(x0, x1, 8);
+
+  xTicks.forEach(v => {
+    const x = px(v);
+    if (x < R.x - 1 || x > R.x + R.w + 1) return;
+    X.beginPath();
+    X.moveTo(x, R.y);
+    X.lineTo(x, R.y + R.h);
+    X.stroke();
+    const label = opts.xlog ? "10^" + Math.round(Math.log10(v)) : fmt(v);
+    X.fillText(label, x - 12, R.y + R.h + 15);
+  });
+
+  nice(y0, y1, 5).forEach(v => {
+    const y = py(v);
+    if (y < R.y - 1 || y > R.y + R.h + 1) return;
+    X.beginPath();
+    X.moveTo(R.x, y);
+    X.lineTo(R.x + R.w, y);
+    X.stroke();
+    X.fillText(fmt(v), 4, y + 4);
+  });
+
+  X.setLineDash([]);
+  X.strokeStyle = css("--line");
+  X.lineWidth = 1.4;
+  X.strokeRect(R.x, R.y, R.w, R.h);
+
+  // Axis Labels
+  X.font = "600 12px 'IBM Plex Sans', sans-serif";
+  X.fillStyle = css("--ink");
+  if (opts.xt) {
+    X.fillText(opts.xt, R.x + R.w - X.measureText(opts.xt).width, R.y + R.h + 29);
+  }
+  if (opts.yt) {
+    X.fillText(opts.yt, R.x, R.y - 7);
+  }
+
+  // Curves
+  X.save();
+  X.beginPath();
+  X.rect(R.x, R.y, R.w, R.h);
+  X.clip();
+
+  series.forEach(s => {
+    X.strokeStyle = css(s.c);
+    X.lineJoin = "round";
+    X.lineWidth = s.w || 2.5;
+    X.setLineDash(s.d || []);
+    X.beginPath();
+    let pen = false;
+    s.x.forEach((v, i) => {
+      const w = s.y[i];
+      if (!isFinite(v) || !isFinite(w)) { pen = false; return; }
+      const cx = px(v), cy = py(w);
+      pen ? X.lineTo(cx, cy) : X.moveTo(cx, cy);
+      pen = true;
+    });
+    X.stroke();
+  });
+
+  // Reference Markers / Critical Points
+  (opts.pts || []).forEach(pt => {
+    const cx = px(pt.x), cy = py(pt.y);
+    X.fillStyle = css(pt.c || "--a");
+    X.beginPath();
+    X.arc(cx, cy, 4.5, 0, 2 * PI);
+    X.fill();
+    X.font = "600 11.5px 'IBM Plex Sans', sans-serif";
+    X.fillText(pt.l, cx + 7, cy - 6);
+  });
+
+  // Vertical Margin Lines (for Bode)
+  (opts.vlines || []).forEach(vl => {
+    const cx = px(vl.x);
+    X.strokeStyle = css(vl.c || "--a");
+    X.lineWidth = 1.6;
+    X.setLineDash([4, 3]);
+    X.beginPath();
+    X.moveTo(cx, py(vl.y0));
+    X.lineTo(cx, py(vl.y1));
+    X.stroke();
+    X.setLineDash([]);
+    X.fillStyle = css(vl.c || "--a");
+    X.font = "600 11px 'IBM Plex Mono', monospace";
+    X.fillText(vl.l, cx + 5, py((vl.y0 + vl.y1) / 2));
+  });
+
+  X.restore();
+  activePlots.push({ R, px, py, x0, x1, y0, y1, opts });
+  return { px, py };
+}
+
+function draw() {
+  TABS.forEach(t => $("t_" + t[0]).classList.toggle("on", t[0] === tab));
+  const isSch = tab === "sch";
+  $("sch").style.display = isSch ? "block" : "none";
+  cv.style.display = isSch ? "none" : "block";
+  if (isSch) {
+    $("sch").innerHTML = renderSchema();
+    return;
+  }
+
+  const rect = cv.getBoundingClientRect();
+  const dpr = devicePixelRatio || 1;
+  if (cv.width !== Math.round(rect.width * dpr) || cv.height !== Math.round(rect.height * dpr)) {
+    cv.width = Math.round(rect.width * dpr);
+    cv.height = Math.round(rect.height * dpr);
+  }
+  X.setTransform(dpr, 0, 0, dpr, 0, 0);
+  X.clearRect(0, 0, rect.width, rect.height);
+  activePlots = [];
+
+  const W = rect.width;
+  const H = rect.height;
+  const padL = 56, padR = 18;
+  const m = getMode();
+
+  if (tab === "rep") {
+    const hTop = (H - 86) * 0.62;
+    const hBot = (H - 86) * 0.38;
+    const band = 0.05 * Math.abs(P.cons);
+
+    const topSeries = [
+      { x: S.t, y: S.r, c: "--t", w: 2 },
+      { x: S.t, y: S.y, c: "--r", w: 2.6 }
+    ];
+    if (P.sig === "step") {
+      topSeries.push(
+        { x: [0, S.Tsim], y: [P.cons + band, P.cons + band], c: "--mut", w: 1, d: [4, 4], ignoreBounds: true },
+        { x: [0, S.Tsim], y: [P.cons - band, P.cons - band], c: "--mut", w: 1, d: [4, 4], ignoreBounds: true }
+      );
+    }
+
+    const p1 = plot(
+      { x: padL, y: 22, w: W - padL - padR, h: hTop },
+      topSeries,
+      { yt: `Entrée r(t) [vert] & Sortie y(t) [rouge] (${m.unit})` }
+    );
+
+    const p2 = plot(
+      { x: padL, y: 22 + hTop + 34, w: W - padL - padR, h: hBot },
+      [
+        { x: S.t, y: S.u, c: "--a", w: 2 },
+        { x: S.t, y: S.e, c: "--p", w: 1.6, d: [4, 3] }
+      ],
+      { xt: "Temps t (s)", yt: "Commande u(t) [ambre] & Erreur ε(t) [violet]" }
+    );
+
+    // Animated time cursor synced with physical canvas
+    const idx = Math.min(S.t.length - 1, Math.floor((tp / S.Tsim) * S.t.length));
+    const curT = S.t[idx];
+    [p1, p2].forEach((plObj, k) => {
+      const yTop = k === 0 ? 22 : (22 + hTop + 34);
+      const yH = k === 0 ? hTop : hBot;
+      X.strokeStyle = css("--ink");
+      X.globalAlpha = 0.45;
+      X.lineWidth = 1.4;
+      X.beginPath();
+      X.moveTo(plObj.px(curT), yTop);
+      X.lineTo(plObj.px(curT), yTop + yH);
+      X.stroke();
+      X.globalAlpha = 1;
+    });
+  } else if (tab === "bode") {
+    const mg = computeMargins();
+    const h = (H - 86) / 2;
+    const gVlines = [];
+    const pVlines = [];
+    if (mg.wcg && mg.gm !== null) {
+      gVlines.push({ x: mg.wcg, y0: 0, y1: -mg.gm, c: "--a", l: `MG=${fmt(mg.gm)}dB` });
+    }
+    if (mg.wcp && mg.pm !== null) {
+      pVlines.push({ x: mg.wcp, y0: -180, y1: -180 + mg.pm, c: "--a", l: `Mφ=${fmt(mg.pm)}°` });
+    }
+
+    plot(
+      { x: padL, y: 22, w: W - padL - padR, h },
+      [
+        { x: FR.w, y: FR.g, c: "--r", w: 2.5 },
+        { x: [FR.w[0], FR.w[FR.w.length - 1]], y: [0, 0], c: "--mut", w: 1.1, d: [4, 4], ignoreBounds: true }
+      ],
+      { xlog: true, yt: "Bode Gain : 20·log₁₀|L(jω)| (dB)", vlines: gVlines }
+    );
+
+    plot(
+      { x: padL, y: 22 + h + 34, w: W - padL - padR, h },
+      [
+        { x: FR.w, y: FR.p, c: "--t", w: 2.5 },
+        { x: [FR.w[0], FR.w[FR.w.length - 1]], y: [-180, -180], c: "--mut", w: 1.1, d: [4, 4], ignoreBounds: true }
+      ],
+      { xlog: true, xt: "Pulsation ω (rad/s)", yt: "Bode Phase : arg L(jω) (°)", vlines: pVlines }
+    );
+  } else if (tab === "nyq") {
+    // Generate unit circle for visual reference
+    const ucX = [], ucY = [];
+    for (let a = 0; a <= 64; a++) {
+      const th = (a / 64) * 2 * PI;
+      ucX.push(Math.cos(th));
+      ucY.push(Math.sin(th));
+    }
+    plot(
+      { x: padL, y: 24, w: W - padL - padR, h: H - 62 },
+      [
+        { x: ucX, y: ucY, c: "--grid", w: 1.2, d: [3, 3], ignoreBounds: true },
+        { x: FR.re, y: FR.im, c: "--r", w: 2.6 },
+        { x: FR.re, y: FR.im.map(v => -v), c: "--t", w: 1.5, d: [5, 4] }
+      ],
+      {
+        view: [-2.8, 1.4, -2.0, 2.0],
+        xt: "Partie réelle Re[L(jω)]",
+        yt: "Lieu de Nyquist L(jω) (ω > 0 rouge, ω < 0 vert)",
+        pts: [{ x: -1, y: 0, l: "Point critique (−1, 0)", c: "--a" }]
+      }
+    );
+  } else if (tab === "blk") {
+    plot(
+      { x: padL, y: 24, w: W - padL - padR, h: H - 62 },
+      [
+        { x: FR.p, y: FR.g, c: "--r", w: 2.6 },
+        { x: [-360, 0], y: [0, 0], c: "--mut", w: 1, d: [4, 4], ignoreBounds: true }
+      ],
+      {
+        yc: [-60, 60],
+        xt: "Phase arg L(jω) (°)",
+        yt: "Diagramme de Black-Nichols : Gain (dB) vs Phase (°)",
+        pts: [{ x: -180, y: 0, l: "(−180°, 0 dB)", c: "--a" }]
+      }
+    );
+  }
+}
+
+/* Interactive Hover Readout on Main Canvas */
+cv.addEventListener("mousemove", e => {
+  if (tab === "sch" || !activePlots.length) return;
+  const rect = cv.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const tip = $("tip");
+
+  const hit = activePlots.find(p => mx >= p.R.x && mx <= p.R.x + p.R.w && my >= p.R.y && my <= p.R.y + p.R.h);
+  if (!hit) {
+    tip.style.display = "none";
+    return;
+  }
+
+  const frac = (mx - hit.R.x) / hit.R.w;
+  const xVal = hit.x0 + frac * (hit.x1 - hit.x0);
+
+  let html = "";
+  if (tab === "rep") {
+    const idx = Math.max(0, Math.min(S.t.length - 1, Math.round((xVal / S.Tsim) * (S.t.length - 1))));
+    const u = getMode().unit;
+    html = `t = ${fmt(S.t[idx])} s<br>r(t) = ${fmt(S.r[idx])} ${u}<br>y(t) = ${fmt(S.y[idx])} ${u}<br>ε(t) = ${fmt(S.e[idx])} ${u}<br>u(t) = ${fmt(S.u[idx])}`;
+  } else if (tab === "bode") {
+    const wTarget = Math.pow(10, xVal);
+    let best = 0, minD = 1e9;
+    FR.w.forEach((w, i) => {
+      const d = Math.abs(w - wTarget);
+      if (d < minD) { minD = d; best = i; }
+    });
+    html = `ω = ${fmt(FR.w[best])} rad/s<br>Gain = ${fmt(FR.g[best])} dB<br>Phase = ${fmt(FR.p[best])} °`;
+  } else {
+    // Nearest point on Nyquist or Black curve
+    let best = 0, minD = 1e9;
+    const xs = tab === "nyq" ? FR.re : FR.p;
+    const ys = tab === "nyq" ? FR.im : FR.g;
+    for (let i = 0; i < xs.length; i++) {
+      const d = Math.hypot(hit.px(xs[i]) - mx, hit.py(ys[i]) - my);
+      if (d < minD) { minD = d; best = i; }
+    }
+    html = `ω = ${fmt(FR.w[best])} rad/s<br>Gain = ${fmt(FR.g[best])} dB<br>Phase = ${fmt(FR.p[best])} °`;
+  }
+
+  tip.innerHTML = html;
+  tip.style.display = "block";
+  const tipW = tip.offsetWidth || 150;
+  const leftPos = (mx + 14 + tipW > rect.width) ? (mx - tipW - 10) : (mx + 14);
+  tip.style.left = Math.max(6, leftPos) + "px";
+  tip.style.top = Math.max(6, my - 12) + "px";
+});
+
+cv.addEventListener("mouseleave", () => {
+  $("tip").style.display = "none";
+});
+
+/* ==========================================================================
+   7. LIVE PHYSICAL SYSTEM ANIMATIONS (4 SYSTEMS × 2 MODES)
+   ========================================================================== */
+function renderPhysicalCanvas(idx) {
+  const c = $("rd").getContext("2d");
+  const W = 480, H = 480, cx = 240, cy = 230;
+  c.clearRect(0, 0, W, H);
+
+  const ink = css("--ink");
+  const mut = css("--mut");
+  const bg = css("--bg");
+  const grid = css("--grid");
+  const red = css("--r");
+  const teal = css("--t");
+  const amb = css("--a");
+
+  const y = S.y[idx];
+  const r = S.r[idx];
+  const aux = S.aux[idx];
+  const valid = isFinite(y);
+
+  // Common subtle backdrop circle
+  c.strokeStyle = grid;
+  c.lineWidth = 1.5;
+
+  if (P.sys === "mcc") {
+    // --- DC MOTOR ANIMATION ---
+    const R = 155;
+    // Stator housing
+    c.fillStyle = bg;
+    c.beginPath();
+    c.arc(cx, cy, R + 22, 0, 2 * PI);
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = 4;
+    c.stroke();
+
+    // Stator poles (North / South)
+    c.fillStyle = red;
+    c.fillRect(cx - 34, cy - R - 18, 68, 22);
+    c.fillStyle = teal;
+    c.fillRect(cx - 34, cy + R - 4, 68, 22);
+    c.fillStyle = "#fff";
+    c.font = "700 15px 'IBM Plex Sans', sans-serif";
+    c.fillText("N", cx - 6, cy - R - 2);
+    c.fillText("S", cx - 5, cy + R + 12);
+
+    // Degree ticks
+    c.strokeStyle = grid;
+    c.lineWidth = 2;
+    for (let k = 0; k < 12; k++) {
+      const a = (k * PI) / 6;
+      c.beginPath();
+      c.moveTo(cx + (R - 14) * Math.cos(a), cy + (R - 14) * Math.sin(a));
+      c.lineTo(cx + R * Math.cos(a), cy + R * Math.sin(a));
+      c.stroke();
+    }
+
+    const angle = valid ? (P.mode === "p" ? y : aux / 45) : 0;
+
+    // Target reference line in Position mode
+    if (P.mode === "p" && valid) {
+      c.strokeStyle = teal;
+      c.lineWidth = 3;
+      c.setLineDash([7, 5]);
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx + (R - 8) * Math.sin(r), cy - (R - 8) * Math.cos(r));
+      c.stroke();
+      c.setLineDash([]);
+    }
+
+    // Rotating Rotor & Windings
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(angle);
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(0, 0, R * 0.65, 0, 2 * PI);
+    c.stroke();
+
+    // Rotor spokes
+    for (let k = 0; k < 4; k++) {
+      c.rotate(PI / 2);
+      c.fillStyle = k === 0 ? red : mut;
+      c.fillRect(-10, -R * 0.62, 20, R * 0.42);
+    }
+    // Shaft pointer
+    c.strokeStyle = red;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(0, -(R - 10));
+    c.stroke();
+    c.fillStyle = ink;
+    c.beginPath();
+    c.arc(0, 0, 16, 0, 2 * PI);
+    c.fill();
+    c.restore();
+
+    c.fillStyle = ink;
+    c.font = "600 22px 'IBM Plex Mono', monospace";
+    const readout = !valid ? "INSTABLE" : (P.mode === "p" ? `θ = ${fmt(y)} rad` : `ω = ${fmt(y)} tr/min`);
+    c.fillText(readout, 22, 456);
+
+  } else if (P.sys === "antenne") {
+    // --- PARABOLIC DISH ANTENNA ANIMATION ---
+    const groundY = 395;
+    c.strokeStyle = ink;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(60, groundY);
+    c.lineTo(420, groundY);
+    c.stroke();
+
+    // Pedestal tower
+    c.fillStyle = mut;
+    c.beginPath();
+    c.moveTo(cx - 26, groundY);
+    c.lineTo(cx - 14, cy + 30);
+    c.lineTo(cx + 14, cy + 30);
+    c.lineTo(cx + 26, groundY);
+    c.closePath();
+    c.fill();
+
+    // Protractor arc
+    const R = 175;
+    c.strokeStyle = grid;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(cx, cy + 20, R, -PI, 0);
+    c.stroke();
+
+    // Convert angle (degrees) to canvas radians (0° = straight up)
+    const curDeg = valid ? y : 0;
+    const refDeg = r;
+    const curRad = (curDeg * PI) / 180;
+    const refRad = (refDeg * PI) / 180;
+    const pivotY = cy + 20;
+
+    // Target beam line
+    c.strokeStyle = teal;
+    c.lineWidth = 3;
+    c.setLineDash([8, 6]);
+    c.beginPath();
+    c.moveTo(cx, pivotY);
+    c.lineTo(cx + R * Math.sin(refRad), pivotY - R * Math.cos(refRad));
+    c.stroke();
+    c.setLineDash([]);
+
+    // Satellite target icon
+    const sx = cx + (R + 12) * Math.sin(refRad);
+    const sy = pivotY - (R + 12) * Math.cos(refRad);
+    c.fillStyle = teal;
+    c.beginPath();
+    c.arc(sx, sy, 7, 0, 2 * PI);
+    c.fill();
+
+    // Parabolic dish assembly
+    c.save();
+    c.translate(cx, pivotY);
+    c.rotate(curRad);
+
+    // Signal cone
+    c.fillStyle = red;
+    c.globalAlpha = 0.14;
+    c.beginPath();
+    c.moveTo(0, -15);
+    c.lineTo(-42, -R);
+    c.lineTo(42, -R);
+    c.closePath();
+    c.fill();
+    c.globalAlpha = 1;
+
+    // Parabolic reflector curve
+    c.strokeStyle = ink;
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(0, -75, 78, 0.22 * PI, 0.78 * PI);
+    c.stroke();
+
+    // Feed horn & struts
+    c.strokeStyle = mut;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(-48, -26);
+    c.lineTo(0, -72);
+    c.lineTo(48, -26);
+    c.stroke();
+    c.fillStyle = red;
+    c.beginPath();
+    c.arc(0, -74, 7, 0, 2 * PI);
+    c.fill();
+    c.restore();
+
+    c.fillStyle = ink;
+    c.font = "600 22px 'IBM Plex Mono', monospace";
+    const lbl = P.mode === "az" ? `Azimut θ = ${fmt(y)}°` : `Élévation φ = ${fmt(y)}°`;
+    c.fillText(valid ? lbl : "INSTABLE", 22, 456);
+
+  } else if (P.sys === "radar") {
+    // --- SURVEILLANCE RADAR PPI SCOPE ---
+    const R = 185;
+    c.fillStyle = bg;
+    c.beginPath();
+    c.arc(cx, cy, R + 10, 0, 2 * PI);
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = 4;
+    c.stroke();
+
+    // Range rings & crosshairs
+    c.strokeStyle = grid;
+    c.lineWidth = 1.8;
+    [62, 124, R].forEach(rad => {
+      c.beginPath();
+      c.arc(cx, cy, rad, 0, 2 * PI);
+      c.stroke();
+    });
+    c.beginPath();
+    c.moveTo(cx - R, cy); c.lineTo(cx + R, cy);
+    c.moveTo(cx, cy - R); c.lineTo(cx, cy + R);
+    c.stroke();
+
+    const angle = valid ? (P.mode === "trk" ? (y * PI) / 180 : aux * (2 * PI / 60)) : 0;
+
+    // Decaying phosphor sweep trail
+    c.fillStyle = teal;
+    for (let k = 0; k < 24; k++) {
+      c.globalAlpha = 0.22 * (1 - k / 24);
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.arc(cx, cy, R, angle - (k + 1) * 0.045 - PI / 2, angle - k * 0.045 - PI / 2);
+      c.fill();
+    }
+    c.globalAlpha = 1;
+
+    // Target blip in Tracking mode
+    if (P.mode === "trk" && valid) {
+      const gRad = (r * PI) / 180;
+      const tx = cx + (R * 0.72) * Math.sin(gRad);
+      const ty = cy - (R * 0.72) * Math.cos(gRad);
+      c.strokeStyle = teal;
+      c.setLineDash([6, 5]);
+      c.beginPath();
+      c.moveTo(cx, cy);
+      c.lineTo(cx + R * Math.sin(gRad), cy - R * Math.cos(gRad));
+      c.stroke();
+      c.setLineDash([]);
+
+      c.fillStyle = amb;
+      c.beginPath();
+      c.arc(tx, ty, 8, 0, 2 * PI);
+      c.fill();
+    }
+
+    // Sweep beam line
+    c.strokeStyle = red;
+    c.lineWidth = 4.5;
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.lineTo(cx + R * Math.sin(angle), cy - R * Math.cos(angle));
+    c.stroke();
+
+    c.fillStyle = ink;
+    c.font = "600 22px 'IBM Plex Mono', monospace";
+    const lbl = P.mode === "trk" ? `Cible θ = ${fmt(y)}°` : `Balayage Ω = ${fmt(y)} tr/min`;
+    c.fillText(valid ? lbl : "INSTABLE", 22, 456);
+
+  } else if (P.sys === "drone") {
+    // --- QUADCOPTER DRONE ANIMATION ---
+    if (P.mode === "alt") {
+      // Altitude vertical ruler + hovering quadcopter
+      const topY = 55, botY = 390;
+      const maxAlt = Math.max(25, Math.abs(P.cons) * 1.6, valid ? Math.abs(y) * 1.2 : 25);
+      const yToPx = val => botY - Math.max(-0.1, Math.min(1.15, val / maxAlt)) * (botY - topY);
+
+      // Ground
+      c.fillStyle = mut;
+      c.fillRect(40, botY, 400, 8);
+
+      // Altitude ruler on left
+      c.strokeStyle = grid;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(75, topY);
+      c.lineTo(75, botY);
+      c.stroke();
+
+      c.fillStyle = mut;
+      c.font = "13px 'IBM Plex Mono', monospace";
+      for (let k = 0; k <= 4; k++) {
+        const altTick = (maxAlt * k) / 4;
+        const py = yToPx(altTick);
+        c.beginPath();
+        c.moveTo(66, py);
+        c.lineTo(84, py);
+        c.stroke();
+        c.fillText(`${fmt(altTick)}m`, 18, py + 4);
+      }
+
+      // Target setpoint dashed line
+      const refY = yToPx(r);
+      c.strokeStyle = teal;
+      c.lineWidth = 3;
+      c.setLineDash([8, 6]);
+      c.beginPath();
+      c.moveTo(90, refY);
+      c.lineTo(430, refY);
+      c.stroke();
+      c.setLineDash([]);
+      c.fillStyle = teal;
+      c.fillText(`Consigne ${fmt(r)}m`, 305, refY - 8);
+
+      // Quadcopter body at current altitude
+      const droneY = valid ? yToPx(y) : botY;
+      drawQuadBody(c, cx + 25, droneY, 0, red, ink, amb, idx);
+
+      c.fillStyle = ink;
+      c.font = "600 22px 'IBM Plex Mono', monospace";
+      c.fillText(valid ? `Altitude z = ${fmt(y)} m` : "INSTABLE", 22, 456);
+    } else {
+      // Pitch / Attitude mode with artificial horizon
+      const R = 175;
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, R, 0, 2 * PI);
+      c.clip();
+
+      c.fillStyle = bg;
+      c.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+
+      // Target pitch reference line
+      const refRad = (r * PI) / 180;
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(refRad);
+      c.strokeStyle = teal;
+      c.lineWidth = 3;
+      c.setLineDash([8, 6]);
+      c.beginPath();
+      c.moveTo(-R, 0);
+      c.lineTo(R, 0);
+      c.stroke();
+      c.setLineDash([]);
+      c.restore();
+
+      // Quadcopter tilted by current pitch angle
+      const curRad = valid ? (y * PI) / 180 : 0;
+      drawQuadBody(c, cx, cy, curRad, red, ink, amb, idx);
+      c.restore();
+
+      c.strokeStyle = ink;
+      c.lineWidth = 4;
+      c.beginPath();
+      c.arc(cx, cy, R, 0, 2 * PI);
+      c.stroke();
+
+      c.fillStyle = ink;
+      c.font = "600 22px 'IBM Plex Mono', monospace";
+      c.fillText(valid ? `Tangage θ = ${fmt(y)}°` : "INSTABLE", 22, 456);
+    }
+  }
+}
+
+function drawQuadBody(c, x, y, rad, red, ink, amb, frameIdx) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(rad);
+
+  // Main arms
+  c.strokeStyle = ink;
+  c.lineWidth = 6;
+  c.beginPath();
+  c.moveTo(-88, 0);
+  c.lineTo(88, 0);
+  c.stroke();
+
+  // Landing skids
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(-36, 12); c.lineTo(-46, 30); c.lineTo(-24, 30);
+  c.moveTo(36, 12); c.lineTo(46, 30); c.lineTo(24, 30);
+  c.stroke();
+
+  // Center fuselage
+  c.fillStyle = red;
+  c.beginPath();
+  c.roundRect(-28, -12, 56, 24, 8);
+  c.fill();
+
+  // Motor pods & spinning propellers
+  const propSpan = 34 * Math.cos(frameIdx * 0.8);
+  [-82, 82].forEach(mx => {
+    c.fillStyle = ink;
+    c.fillRect(mx - 6, -14, 12, 14);
+    c.strokeStyle = amb;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(mx - propSpan, -17);
+    c.lineTo(mx + propSpan, -17);
+    c.stroke();
+  });
+
+  c.restore();
+}
+
+/* ==========================================================================
+   8. SIMULATION UPDATE & ANIMATION LOOP
+   ========================================================================== */
+function upd() {
+  const m = getMode();
+  const pl = getPlant();
+  if (m.order === 1) {
+    $("plant").textContent = `Procédé : K = ${fmt(pl.K)}, τ = ${fmt(pl.tau)} s`;
+  } else {
+    $("plant").textContent = `Procédé : K = ${fmt(pl.K)}, ωₙ = ${fmt(pl.wn)} rad/s, ζ = ${fmt(pl.zeta)}`;
+  }
+  S = sim();
+  FR = freq();
+  updateMetrics();
+  st = 0;
+  draw();
+}
+
+let st = 0;
+let tp = 0;
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function loop(now) {
+  if (!st) st = now;
+  const Tsim = S ? S.Tsim : 6.4;
+  tp = reduceMotion ? Tsim : (((now - st) / 1000) % (Tsim + 1.0));
+  const clampedT = Math.min(tp, Tsim);
+  const idx = S ? Math.min(S.t.length - 1, Math.floor((clampedT / Tsim) * (S.t.length - 1))) : 0;
+
+  if (S) {
+    renderPhysicalCanvas(idx);
+    if (tab === "rep") draw();
+  }
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("resize", draw);
+
+/* ==========================================================================
+   V2 : MODÈLES PHYSIQUES EXACTS, SCHÉMA PROPRE À CHAQUE SYSTÈME, PÔLES, SATURATION
+   ========================================================================== */
+const pmul = (a, b) => { const r = Array(a.length + b.length - 1).fill(0); a.forEach((x, i) => b.forEach((y, j) => r[i + j] += x * y)); return r; };
+const padd = (a, b) => { const n = Math.max(a.length, b.length), r = Array(n).fill(0); a.forEach((x, i) => r[n - a.length + i] += x); b.forEach((x, i) => r[n - b.length + i] += x); return r; };
+const RPM = 60 / (2 * PI), DEG = 180 / PI, cc = c => 1 + c / 100;
+function mkTF(num, den) {
+  const asc = den.slice().reverse(), q = asc.findIndex(v => Math.abs(v) > 1e-30);
+  return { num, den, q, K: num[num.length - 1] / asc[q], norm: asc.slice(q).map(v => v / asc[q]) };
+}
+// Moteur CC exact : Ω/U = Kt / [L·J·s² + (R·J + L·f)·s + (R·f + Kt·Ke)], Ke = Kt
+function motor(R, L, Kt, J, f, N, k, integ, flex) {
+  let den = [L * J, R * J + L * f, R * f + Kt * Kt], num = [Kt / N * k];
+  if (integ) den = pmul(den, [1, 0]);
+  if (flex) { num = pmul(num, [flex[0] * flex[0]]); den = pmul(den, [1, 2 * flex[1] * flex[0], flex[0] * flex[0]]); }
+  return mkTF(num, den);
+}
+const S_ = (t, f, v, c) => ({ t, f, v, c });
+const M = (s, k, o) => Object.assign(SYSTEMS[s].modes[k], o);
+const dflt = (cons, K1, Ti, Td, K2, chg, en) => ({ cons, K1, Ti, Td, al: 8, K2, chg, en });
+
+/* --- Moteur à courant continu (SYNUM) : R=2 Ω, L=1.5 mH, Kt=Ke=0.0185 --- */
+const mccJ = c => 2.53e-6 * cc(c), mccF = c => 1e-6 + 4e-8 * c;
+const mccPl = (c, pos) => motor(2, 0.0015, 0.01848, mccJ(c), mccF(c), 1, pos ? 1 : RPM, pos);
+const mccSt = (c, pos) => {
+  const a = [S_("Variateur PWM", "K_v = 1", "±24 V max", "--a"), S_("Induit", "1/(R+L·s)", "R=2 Ω, L=1.5 mH", "--r"),
+    S_("Couple", "Kt", "0.0185 N·m/A", "--t"), S_("Mécanique", "1/(J·s+f)", `J=${fmt(mccJ(c) * 1e6)}e-6 f=${fmt(mccF(c) * 1e6)}e-6`, "--r")];
+  if (pos) a.push(S_("Intégrateur", "1/s", "Ω → θ", "--p"));
+  a.push(S_("Codeur", "K_c = 1", pos ? "mesure θ" : "mesure Ω", "--t"));
+  return { st: a, fb: [3, 1, "Ke·Ω (f.é.m., Ke = Kt)"], di: 3, dl: "Couple résistant Cr", note: "u = R·i + L·di/dt + Ke·Ω   |   Kt·i − Cr = J·dΩ/dt + f·Ω   |   la charge ajoute inertie et frottement" };
+};
+M("mcc", "v", { kUnit: "tr/min/V", umax: 24, dist: 0.25, plant: c => mccPl(c, 0), stages: c => mccSt(c, 0),
+  phys: "Ω/U = Kt / [ L·J·s² + (R·J + L·f)·s + (R·f + Kt·Ke) ]",
+  defaults: dflt(500, 1, 0.08, 0.01, 0.002, 50, { p: 1, i: 1, d: 0 }), optimal: dflt(500, 2, 0.01, 0.01, 0.002, 50, { p: 1, i: 1, d: 0 }) });
+M("mcc", "p", { kUnit: "rad/s/V", umax: 24, dist: 0.3, plant: c => mccPl(c, 1), stages: c => mccSt(c, 1),
+  phys: "θ/U = Kt / { s·[ L·J·s² + (R·J + L·f)·s + (R·f + Kt·Ke) ] }",
+  defaults: dflt(3.14, 1, 1.5, 0.05, 0.35, 50, { p: 1, i: 0, d: 1 }), optimal: dflt(3.14, 4, 1.5, 0.06, 0.35, 50, { p: 1, i: 0, d: 1 }) });
+
+/* --- Servo avec réducteur : antennes et radars --- */
+const SV = {
+  az:  { R: 1.5, L: 0.012, Kt: 0.5, Jm: 8e-4, JL: 60, N: 40, f: 4e-3, k: DEG, pos: 1, umax: 48 },
+  el:  { R: 1.5, L: 0.012, Kt: 0.5, Jm: 8e-4, JL: 27, N: 40, f: 4e-3, k: DEG, pos: 1, umax: 48, flex: [22, 0.04] },
+  bal: { R: 0.8, L: 0.006, Kt: 0.4, Jm: 1.2e-3, JL: 80, N: 30, f: 4e-3, k: RPM, pos: 0, umax: 48 },
+  trk: { R: 1.2, L: 0.008, Kt: 0.25, Jm: 1.2e-3, JL: 13.33, N: 30, f: 2e-3, k: DEG, pos: 1, umax: 48 }
+};
+const svJ = (o, c) => o.Jm + o.JL * cc(c) / (o.N * o.N);
+const svPl = o => c => motor(o.R, o.L, o.Kt, svJ(o, c), o.f, o.N, o.k, o.pos, o.flex);
+const svSt = (o, enc, dl, note) => c => {
+  const a = [S_("Ampli", "K_a = 1", "±" + o.umax + " V", "--a"), S_("Induit", "1/(R+L·s)", `R=${o.R} Ω, L=${o.L * 1e3} mH`, "--r"),
+    S_("Couple", "Kt", `${o.Kt} N·m/A`, "--t"), S_("Mécanique", "1/(J·s+f)", `Jéq=${fmt(svJ(o, c))}`, "--r"), S_("Réducteur", "1/N", "N = " + o.N, "--a")];
+  if (o.pos) a.push(S_("Intégrateur", "1/s", "ω → θ", "--p"));
+  if (o.flex) a.push(S_("Flexibilité", "G_flex(s)", `ωr=${o.flex[0]} ζ=${o.flex[1]}`, "--p"));
+  a.push(S_(enc[0], enc[1], enc[2], "--t"));
+  return { st: a, fb: [3, 1, "Ke·Ω (f.é.m., Ke = Kt)"], di: 4, dl, note };
+};
+const physSv = "J_eq = Jm + J_charge/N²   |   Ω/U = Kt / [ L·J_eq·s² + (R·J_eq + L·f)·s + (R·f + Kt²) ]  →  sortie divisée par N";
+M("antenne", "az", { kUnit: "°/s/V", umax: 48, dist: 2, plant: svPl(SV.az), phys: "θ/U = Kt / { N·s·[ L·J_eq·s² + (R·J_eq + L·f)·s + (R·f + Kt²) ] }",
+  stages: svSt(SV.az, ["Résolveur", "K_r = 1", "mesure θ (°)"], "Couple de vent Cw", physSv),
+  defaults: dflt(60, 1, 1.5, 0.05, 0.4, 40, { p: 1, i: 0, d: 1 }), optimal: dflt(60, 3, 1.5, 0.4, 0.4, 40, { p: 1, i: 0, d: 1 }) });
+M("antenne", "el", { kUnit: "°/s/V", umax: 48, dist: 1.5, plant: svPl(SV.el), phys: "φ/U = Kt·ωr² / { N·s·[ … ]·(s² + 2ζr·ωr·s + ωr²) }  (moteur exact × résonance du réflecteur)",
+  stages: svSt(SV.el, ["Résolveur", "K_r = 1", "mesure φ (°)"], "Gravité + vent", physSv),
+  defaults: dflt(45, 1, 0.8, 0.05, 0.4, 50, { p: 1, i: 1, d: 1 }), optimal: dflt(45, 2, 3, 0.03, 0.4, 50, { p: 1, i: 1, d: 1 }) });
+M("radar", "bal", { kUnit: "tr/min/V", umax: 48, dist: 4, plant: svPl(SV.bal), phys: "Ω/U = Kt / { N·[ L·J_eq·s² + (R·J_eq + L·f)·s + (R·f + Kt²) ] }",
+  stages: svSt(SV.bal, ["Codeur optique", "K_c = 1", "mesure Ω"], "Couple aéro. (vent)", physSv),
+  defaults: dflt(24, 3, 0.3, 0.05, 0.5, 50, { p: 1, i: 1, d: 0 }), optimal: dflt(24, 8, 0.05, 0.05, 0.5, 50, { p: 1, i: 1, d: 0 }) });
+M("radar", "trk", { kUnit: "°/s/V", umax: 48, dist: 1.5, plant: svPl(SV.trk), phys: "θ/U = Kt / { N·s·[ L·J_eq·s² + (R·J_eq + L·f)·s + (R·f + Kt²) ] }",
+  stages: svSt(SV.trk, ["Capteur pointage", "K_c = 1", "mesure θ (°)"], "Mouvement cible/vent", physSv),
+  defaults: dflt(120, 1, 1.5, 0.05, 0.3, 50, { p: 1, i: 0, d: 1 }), optimal: dflt(120, 1.5, 1.5, 0.4, 0.3, 50, { p: 1, i: 0, d: 1 }) });
+
+/* --- Drone : m·z̈ = ΔT − c·ż  et  Jθ·θ̈ = Cm − b·θ̇, rotors = retard du 1er ordre --- */
+M("drone", "alt", { kUnit: "m/s/N", umax: 10, dist: 1.5, plant: c => mkTF([1], pmul(pmul([0.8 * cc(c), 3], [1, 0]), [0.05, 1])),
+  phys: "z/ΔT = 1 / { s·(m·s + c)·(1 + τm·s) }",
+  stages: c => ({ st: [S_("Mixeur ESC", "K_m = 1", "ΔT cmd (N)", "--a"), S_("Rotors", "1/(1+τm·s)", "τm = 50 ms", "--r"),
+    S_("Dyn. verticale", "1/(m·s²+c·s)", `m=${fmt(0.8 * cc(c))} kg, c=3`, "--r"), S_("Baro / IMU", "H_c = 1", "mesure z", "--t")],
+    di: 2, dl: "Charge utile/rafale", note: "m·z̈ = ΔT − c·ż   (ΔT = T − m·g : la poussée m·g de sustentation est compensée)" }),
+  defaults: dflt(12, 1, 1.5, 0.05, 3, 50, { p: 1, i: 0, d: 1 }), optimal: dflt(12, 2, 1.5, 0.4, 3, 50, { p: 1, i: 0, d: 1 }) });
+M("drone", "pitch", { kUnit: "°/s/(N·m)", umax: 0.3, dist: 0.03, plant: c => mkTF([DEG], pmul(pmul([0.008 * cc(c), 0.06], [1, 0]), [0.04, 1])),
+  phys: "θ/ΔCm = 1 / { s·(Jθ·s + b)·(1 + τm·s) }   (aucune raideur de rappel : type 1)",
+  stages: c => ({ st: [S_("Mixeur ESC", "K_m = 1", "ΔCm cmd (N·m)", "--a"), S_("Rotors", "1/(1+τm·s)", "τm = 40 ms", "--r"),
+    S_("Bras de levier", "Cm = L·ΔT", "L = 0.17 m", "--t"), S_("Rotation", "1/(Jθ·s²+b·s)", `Jθ=${fmt(0.008 * cc(c))} b=0.06`, "--r"), S_("Gyro + IMU", "H_c = 1", "mesure θ (°)", "--t")],
+    di: 3, dl: "Rafale de vent", note: "Jθ·θ̈ = Cm − b·θ̇   (le tangage est un intégrateur amorti, pas un 2ᵉ ordre stable)" }),
+  defaults: dflt(20, 1, 0.8, 0.05, 0.0084, 50, { p: 1, i: 1, d: 1 }), optimal: dflt(20, 1, 3, 0.2, 0.0084, 50, { p: 1, i: 1, d: 1 }) });
+M("drone", "alt", { }); SYSTEMS.mcc.modes.p.k2Unit = "V/rad"; SYSTEMS.drone.modes.pitch.k2Unit = "N·m/°";
+
+/* --- Simulation RK4 générique (forme canonique commandable de G(s)) --- */
+sim = function () {
+  const m = getMode(), pl = getPlant(), Tsim = 6.4, dt = 5e-4, N = 12800, n = pl.den.length - 1, a0 = pl.den[0];
+  const Ti = Math.max(P.Ti, 1e-4), Td = Math.max(P.Td, 1e-4), al = Math.max(P.al, 1), ud = m.dist || 0;
+  const dA = pl.den.map(v => v / a0).reverse(), nA = pl.num.map(v => v / a0).reverse();
+  const out = { t: [], r: [], y: [], e: [], u: [], aux: [], Tsim, satHit: false };
+  let x = Array(2 + n).fill(0);
+  const f = (t, s) => {
+    const r = refSignal(t, Tsim); let y = 0;
+    for (let i = 0; i < nA.length; i++) y += nA[i] * s[2 + i];
+    const err = r - y;
+    let u = P.K2 * ((P.en.p ? P.K1 * err : 0) + (P.en.i ? s[0] / Ti : 0) + (P.en.d ? al * err + s[1] : 0)), hit = false;
+    if (P.sat && Math.abs(u) > m.umax) { u = Math.sign(u) * m.umax; hit = true; }
+    const ue = u + ((P.dist && t >= Tsim / 2) ? ud : 0);
+    const dx = [P.en.i ? err : 0, P.en.d ? (al / Td) * (-s[1] - al * err) : 0];
+    for (let i = 0; i < n - 1; i++) dx.push(s[3 + i]);
+    let acc = ue; for (let i = 0; i < n; i++) acc -= dA[i] * s[2 + i];
+    dx.push(acc);
+    return { dx, r, y, err, u, hit };
+  };
+  const ad = (s, k, h) => s.map((v, j) => v + h * k.dx[j]);
+  for (let i = 0; i <= N; i++) {
+    const t = i * dt, k1 = f(t, x);
+    if (k1.hit) out.satHit = true;
+    if (i % 8 === 0) { out.t.push(t); out.r.push(k1.r); out.y.push(k1.y); out.e.push(k1.err); out.u.push(k1.u); out.aux.push(k1.y); }
+    if (!isFinite(k1.y) || Math.abs(k1.y) > 1e7) { out.diverged = true; break; }
+    const k2 = f(t + dt / 2, ad(x, k1, dt / 2)), k3 = f(t + dt / 2, ad(x, k2, dt / 2)), k4 = f(t + dt, ad(x, k3, dt));
+    x = x.map((v, j) => v + dt / 6 * (k1.dx[j] + 2 * k2.dx[j] + 2 * k3.dx[j] + k4.dx[j]));
+  }
+  return out;
+};
+
+/* --- Réponse fréquentielle depuis les polynômes de G(s) --- */
+const pj = (c, w) => { let r = [0, 0]; c.forEach(a => { r = cm(r, [0, w]); r[0] += a; }); return r; };
+freq = function () {
+  const pl = getPlant(), Ti = Math.max(P.Ti, 1e-4), Td = Math.max(P.Td, 1e-4), al = Math.max(P.al, 1);
+  const o = { w: [], g: [], p: [], re: [], im: [] }; let pr = null;
+  for (let k = 0; k < 600; k++) {
+    const w = Math.pow(10, -1.5 + 5 * k / 599), G = cd(pj(pl.num, w), pj(pl.den, w));
+    let C = [P.en.p * P.K1, P.en.i ? -1 / (Ti * w) : 0];
+    if (P.en.d) { const D = cd([0, w * Td], [1, w * Td / al]); C = [C[0] + D[0], C[1] + D[1]]; }
+    const L = cm([P.K2 * C[0], P.K2 * C[1]], G);
+    let ph = Math.atan2(L[1], L[0]) * 180 / PI;
+    if (pr !== null) { while (ph - pr > 180) ph -= 360; while (ph - pr < -180) ph += 360; }
+    pr = ph; o.w.push(w); o.g.push(20 * Math.log10(Math.max(Math.hypot(L[0], L[1]), 1e-12))); o.p.push(ph); o.re.push(L[0]); o.im.push(L[1]);
+  }
+  return o;
+};
+
+/* --- Pôles de la boucle fermée (Durand–Kerner) --- */
+function clPoly() {
+  const pl = getPlant(), Ti = Math.max(P.Ti, 1e-4), Td = Math.max(P.Td, 1e-4), al = Math.max(P.al, 1);
+  let nC = [0], dC = [1];
+  const add = (n, d) => { nC = padd(pmul(nC, d), pmul(n, dC)); dC = pmul(dC, d); };
+  if (P.en.p) add([P.K1], [1]); if (P.en.i) add([1], [Ti, 0]); if (P.en.d) add([Td, 0], [Td / al, 1]);
+  const nL = pmul(nC.map(v => v * P.K2), pl.num), dL = pmul(dC, pl.den);
+  return padd(dL, nL);
+}
+function roots(c) {
+  c = c.slice(); const mx = Math.max(...c.map(Math.abs));
+  while (c.length > 1 && Math.abs(c[0]) < 1e-12 * mx) c.shift();
+  const n = c.length - 1; if (n < 1) return [];
+  const a = c.map(v => v / c[0]), r = Math.pow(Math.abs(a[n]) || 1, 1 / n);
+  const z = Array.from({ length: n }, (_, k) => [r * Math.cos(2 * PI * k / n + 0.5), r * Math.sin(2 * PI * k / n + 0.5)]);
+  const pv = x => { let s = [1, 0]; for (let i = 1; i <= n; i++) { s = cm(s, x); s = [s[0] + a[i], s[1]]; } return s; };
+  for (let it = 0; it < 500; it++) for (let i = 0; i < n; i++) {
+    let d = [1, 0]; for (let j = 0; j < n; j++) if (j !== i) d = cm(d, [z[i][0] - z[j][0], z[i][1] - z[j][1]]);
+    const q = cd(pv(z[i]), d); z[i] = [z[i][0] - q[0], z[i][1] - q[1]];
+  }
+  return z;
+}
+
+/* --- Schéma : chaîne physique propre à chaque système + fonctions de transfert exactes --- */
+function chainSvg(m) {
+  const c = m.stages(P.chg), n = c.st.length, g = 14, w = (900 - (n - 1) * g) / n, y0 = 78, h = 80, X = i => 10 + i * (w + g);
+  let s = `<svg viewBox="0 0 920 270" width="100%" role="img" aria-label="Chaîne physique du procédé"><defs><marker id="ar2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="currentColor"/></marker></defs><g style="color:var(--ink)">`;
+  c.st.forEach((b, i) => {
+    const x = X(i);
+    s += `<rect class="bx" x="${x}" y="${y0}" width="${w}" height="${h}" rx="8"/><rect x="${x}" y="${y0 + 6}" width="5" height="${h - 12}" rx="2" fill="var(${b.c})"/>` +
+      `<text x="${x + 12}" y="${y0 + 20}" style="font-weight:700;font-size:11.5px">${b.t}</text><text x="${x + 12}" y="${y0 + 41}" style="font-family:'IBM Plex Mono',monospace;font-size:11px">${b.f}</text><text x="${x + 12}" y="${y0 + 60}" style="fill:var(--mut);font-size:10.5px">${b.v}</text>`;
+    if (i < n - 1) s += `<path class="ln" d="M${x + w} ${y0 + h / 2}H${x + w + g}" marker-end="url(#ar2)"/>`;
+  });
+  const dx = X(c.di) + w / 2;
+  s += `<rect class="bx" x="${dx - 72}" y="14" width="144" height="34" rx="8"/><rect x="${dx - 72}" y="19" width="5" height="24" rx="2" fill="var(--p)"/><text x="${dx - 60}" y="35" style="font-size:11px;font-weight:600">${c.dl}</text><path class="ln" d="M${dx} 48V${y0}" marker-end="url(#ar2)"/>`;
+  s += `<text x="10" y="34" style="font-weight:700;fill:var(--mut);font-size:12px">CHAÎNE PHYSIQUE : u(t) → y(t)</text>`;
+  if (c.fb) {
+    const xa = X(c.fb[0]) + w / 2, xb = X(c.fb[1]) + w / 2;
+    s += `<path class="ln" d="M${xa} ${y0 + h}V214H${xb}V${y0 + h + 3}" marker-end="url(#ar2)"/><text x="${(xa + xb) / 2}" y="207" text-anchor="middle" style="font-style:italic;fill:var(--mut);font-weight:600">${c.fb[2]}</text>`;
+  }
+  return s + `<text x="10" y="252" style="fill:var(--mut);font-size:11.5px">${c.note}</text></g></svg>`;
+}
+const polyS = nm => nm.map((v, i) => i === 0 ? "1" : `${fmt(v)}·s${["", "", "²", "³", "⁴", "⁵", "⁶"][i]}`).join(" + ");
+const _rs0 = renderSchema;
+renderSchema = function () {
+  const m = getMode(), pl = getPlant(), e = P.en;
+  const old = (m.order === 1 && !m.integrator) ? "G(s) = K / (1 + τ·s)" : (m.order === 1 && m.integrator) ? "G(s) = K / [ s·(1 + τ·s) ]" : "G(s) = K / [ 1 + (2ζ/ωₙ)s + s²/ωₙ² ]";
+  const head = _rs0().split('<div class="tf">')[0].replace(old, "G(s) détaillée ↓");
+  const cT = []; if (e.p) cT.push(fmt(P.K1)); if (e.i) cT.push(`1/(${fmt(P.Ti)}s)`); if (e.d) cT.push(`${fmt(P.Td)}s/(1+${fmt(P.Td / P.al)}s)`);
+  const z = roots(clPoly()).sort((a, b) => b[0] - a[0]), stab = z.every(p => p[0] < 0);
+  const ps = z.filter(p => p[1] >= -1e-9).map(p => Math.abs(p[1]) < 1e-6 * Math.max(1, Math.abs(p[0])) ? fmt(p[0]) : `${fmt(p[0])} ± ${fmt(Math.abs(p[1]))}j`).join(" ; ");
+  const dom = z.find(p => p[1] >= -1e-9), dz = dom && Math.hypot(dom[0], dom[1]) > 0 ? `ζ = ${fmt(-dom[0] / Math.hypot(dom[0], dom[1]))}, ωₙ = ${fmt(Math.hypot(dom[0], dom[1]))} rad/s` : "";
+  const card = (a, b, c) => `<div><strong>${a}</strong><div class="math">${b}</div><div class="num">${c}</div></div>`;
+  return head + `<div style="margin-top:10px">${chainSvg(m)}</div><div class="tf">` +
+    card("1. Correcteur PID filtré C(s)", "C(s) = K₂ · [ K₁ + 1/(Tᵢ·s) + T_d·s / (1 + (T_d/α)·s) ]", `C(s) = ${fmt(P.K2)} · [ ${cT.length ? cT.join(" + ") : "0"} ]`) +
+    card(`2. Procédé physique G(s) — ${m.label}`, m.phys, `G(s) = ${fmt(pl.K)} ${m.kUnit} / [ ${pl.q ? "s·" : ""}( ${polyS(pl.norm)} ) ]`) +
+    card("3. Boucle ouverte L(s) = C(s)·G(s)", "Critères de stabilité : Bode, Nyquist, Black", `Type ${pl.q + (e.i ? 1 : 0)} • gain statique de G : ${fmt(pl.K)} ${m.kUnit}`) +
+    card("4. Boucle fermée H(s) = L(s) / (1 + L(s))", "Pôles de H(s) = racines de 1 + L(s)", `${ps} → ${stab ? "stable" : "INSTABLE"}${dz ? " • pôles dominants : " + dz : ""}`) + `</div>`;
+};
+
+upd = function () {
+  const m = getMode(), pl = getPlant();
+  $("plant").textContent = `Procédé : K = ${fmt(pl.K)} ${m.kUnit}${pl.q ? " (avec intégrateur)" : ""} • ordre ${pl.den.length - 1} • sat. ±${m.umax}`;
+  S = sim(); FR = freq(); updateMetrics(); st = 0; draw();
+};
+const _um0 = updateMetrics;
+updateMetrics = function () { _um0(); if (P.sat && S.satHit && !S.diverged) $("met").insertAdjacentHTML("afterbegin", '<span class="badge warn">Saturation actionneur</span>'); };
+(function () {
+  const l = document.querySelector(".dist-lbl"), n = l.cloneNode(true);
+  n.title = "Limite la commande à ±u_max (saturation réelle de l’actionneur)";
+  n.innerHTML = '<input type="checkbox" id="en_sat"> Saturation';
+  l.after(n); P.sat = 0; $("en_sat").onchange = e => { P.sat = e.target.checked ? 1 : 0; upd(); };
+  $("r_K2").step = 0.0005;
+})();
+
+/* ===== V3 : pôles & zéros, précision, auto-réglage ===== */
+function loopParts() {
+  const pl = getPlant(), Ti = Math.max(P.Ti, 1e-4), Td = Math.max(P.Td, 1e-4), al = Math.max(P.al, 1);
+  let nC = [0], dC = [1];
+  const add = (n, d) => { nC = padd(pmul(nC, d), pmul(n, dC)); dC = pmul(dC, d); };
+  if (P.en.p) add([P.K1], [1]); if (P.en.i) add([1], [Ti, 0]); if (P.en.d) add([Td, 0], [Td / al, 1]);
+  const nL = pmul(nC.map(v => v * P.K2), pl.num), dL = pmul(dC, pl.den);
+  return { nL, dL, ch: padd(dL, nL) };
+}
+const _rt0 = roots;
+roots = function (c) { return Math.max(...c.map(Math.abs)) === 0 ? [] : _rt0(c); };
+
+[["pz", "Pôles & zéros"], ["prec", "Précision"]].forEach(([k, l]) => {
+  const b = document.createElement("button"); b.id = "t_" + k; b.textContent = l;
+  b.onclick = () => { tab = k; hoverPos = null; $("tip").style.display = "none"; draw(); };
+  $("tabs").appendChild(b);
+});
+
+function drawPZ() {
+  const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * d) || cv.height !== Math.round(r.height * d)) { cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
+  X.setTransform(d, 0, 0, d, 0, 0); X.clearRect(0, 0, r.width, r.height); activePlots = [];
+  const lp = loopParts(), cl = roots(lp.ch), ol = roots(lp.dL), zr = roots(lp.nL), all = cl.concat(ol, zr);
+  const xm = Math.min(-1, ...all.map(p => p[0])), xM = Math.max(1, ...all.map(p => p[0])), ym = Math.max(1, ...all.map(p => Math.abs(p[1]))), sp = xM - xm;
+  plot({ x: 56, y: 24, w: r.width - 74, h: r.height - 62 },
+    [{ x: [0, 0], y: [-1e6, 1e6], c: "--mut", w: 1.4, d: [5, 4], ignoreBounds: true }, { x: [-1e6, 1e6], y: [0, 0], c: "--grid", w: 1, ignoreBounds: true }],
+    { view: [xm - 0.08 * sp, xM + 0.08 * sp, -ym * 1.2, ym * 1.2], xt: "Partie réelle (s⁻¹)  —  à gauche de l’axe : stable", yt: "Plan complexe : × pôles, ○ zéros" });
+  const ap = activePlots[activePlots.length - 1], s = 7;
+  const cross = (p, c) => { const x = ap.px(p[0]), y = ap.py(p[1]); X.strokeStyle = css(c); X.lineWidth = 2.6; X.beginPath(); X.moveTo(x - s, y - s); X.lineTo(x + s, y + s); X.moveTo(x - s, y + s); X.lineTo(x + s, y - s); X.stroke(); };
+  ol.forEach(p => cross(p, "--t")); cl.forEach(p => cross(p, "--r"));
+  X.strokeStyle = css("--a"); X.lineWidth = 2.4; zr.forEach(p => { X.beginPath(); X.arc(ap.px(p[0]), ap.py(p[1]), 6.5, 0, 7); X.stroke(); });
+  X.font = "11px 'IBM Plex Sans',sans-serif"; X.fillStyle = css("--ink");
+  cl.filter(p => p[1] >= -1e-9).forEach(p => X.fillText(Math.abs(p[1]) < 1e-6 * Math.max(1, Math.abs(p[0])) ? fmt(p[0]) : `${fmt(p[0])} ± ${fmt(Math.abs(p[1]))}j`, ap.px(p[0]) + 9, ap.py(p[1]) - 10));
+  const lg = [["--r", "pôles boucle fermée"], ["--t", "pôles boucle ouverte"], ["--a", "zéros de L(s)"]];
+  lg.forEach((l, i) => { X.fillStyle = css(l[0]); X.fillRect(r.width - 190, 36 + i * 17, 10, 10); X.fillStyle = css("--ink"); X.fillText(l[1], r.width - 174, 45 + i * 17); });
+  activePlots = [];
+}
+
+function precHTML() {
+  if (!P.en.p && !P.en.i && !P.en.d) return "<p>Activez au moins une action P, I ou D.</p>";
+  const lp = loopParts(), m = getMode();
+  const asc = c => { const mx = Math.max(...c.map(Math.abs)); let i = 0; while (i < c.length - 1 && Math.abs(c[i]) < 1e-12 * mx) i++; return c.slice(i).reverse(); };
+  const n = asc(lp.nL), d = asc(lp.dL), fi = a => a.findIndex(v => Math.abs(v) > 1e-12 * Math.max(...a.map(Math.abs)));
+  const i = fi(n), j = fi(d); let N = j - i, K = n[i] / d[j]; if (N < 0) { N = 0; K = 0; }
+  const R = Math.abs(P.cons), a = R / 6.4, INF = Infinity, ff = v => v === INF ? "∞" : fmt(v);
+  const Kp = N === 0 ? K : (N > 0 ? INF : 0), Kv = N === 1 ? K : (N > 1 ? INF : 0), Ka = N === 2 ? K : (N > 2 ? INF : 0);
+  const eS = N === 0 ? R / (1 + K) : 0, eR = N === 0 ? INF : N === 1 ? a / K : 0, eP = N < 2 ? INF : N === 2 ? 1 / K : 0;
+  const row = (act, a1, a2, a3, a4) => `<tr style="${act ? "background:color-mix(in srgb,var(--t) 14%,transparent);font-weight:600" : ""}"><td>${a1}</td><td>${a2}</td><td>${a3}</td><td><b>${a4}</b></td></tr>`;
+  const hint = N === 0 ? "Classe 0 : l’erreur sur échelon n’est jamais nulle. Ajoutez l’action I pour l’annuler." : N === 1 ? "Classe 1 : erreur nulle sur échelon, erreur de traînage constante sur rampe. Ajoutez un second intégrateur (action I) pour l’annuler." : "Classe ≥ 2 : erreur nulle sur échelon et sur rampe.";
+  return `<div class="tf"><div><strong>Précision en régime permanent</strong><div class="math">Classe du système : ${N} (intégrateurs dans L(s) = C(s)·G(s))</div><div class="num">${hint}</div></div></div>
+  <table style="width:100%;border-collapse:collapse;margin-top:12px;font-size:14px"><thead><tr style="background:var(--bg);text-align:left"><th style="padding:8px">Entrée</th><th>Constante d’erreur</th><th>Formule</th><th>Erreur (${m.unit})</th></tr></thead><tbody class="prec">
+  ${row(P.sig === "step", "Échelon r = " + fmt(R) + " " + m.unit, "K<sub>p</sub> = " + ff(Kp), "ε = R / (1 + K<sub>p</sub>)", ff(eS))}
+  ${row(P.sig === "ramp", "Rampe, pente a = " + fmt(a) + " " + m.unit + "/s", "K<sub>v</sub> = " + ff(Kv) + " s⁻¹", "ε = a / K<sub>v</sub>", ff(eR))}
+  ${row(false, "Parabole r = ½·t²", "K<sub>a</sub> = " + ff(Ka) + " s⁻²", "ε = 1 / K<sub>a</sub>", ff(eP))}
+  </tbody></table><style>.prec td,thead th{padding:8px;border-bottom:1px solid var(--line)}</style>
+  <p class="mut" style="color:var(--mut);font-size:13px">K<sub>p</sub>, K<sub>v</sub>, K<sub>a</sub> sont lus sur les premiers coefficients de L(s) = N(s)/D(s) en s → 0. La rampe utilisée par le simulateur monte de 0 à la consigne en 6,4 s. Choisissez « Rampe » dans le type d’entrée pour vérifier l’erreur de traînage dans l’onglet Réponse.</p>`;
+}
+
+const _dr0 = draw;
+draw = function () {
+  const ids = TABS.map(t => t[0]).concat(["pz", "prec"]);
+  if (tab !== "pz" && tab !== "prec") { _dr0(); ["pz", "prec"].forEach(k => $("t_" + k).classList.remove("on")); return; }
+  ids.forEach(k => $("t_" + k).classList.toggle("on", k === tab));
+  if (tab === "prec") { cv.style.display = "none"; $("sch").style.display = "block"; $("sch").innerHTML = precHTML(); return; }
+  $("sch").style.display = "none"; cv.style.display = "block"; drawPZ();
+};
+
+function autoTune() {
+  const btn = $("btn_at"); btn.textContent = "Calcul en cours…"; btn.disabled = true;
+  setTimeout(() => {
+    const sv = { K1: P.K1, Ti: P.Ti, Td: P.Td, sig: P.sig, dist: P.dist, sat: P.sat };
+    P.sig = "step"; P.dist = 0; P.sat = 0;
+    const K1s = P.en.p ? [0.5, 1, 2, 3, 5, 8] : [P.K1], Tis = P.en.i ? [0.01, 0.03, 0.1, 0.3, 1, 3] : [P.Ti], Tds = P.en.d ? [0.03, 0.1, 0.2, 0.4] : [P.Td], R = Math.abs(P.cons) || 1;
+    let best = null;
+    for (const K1 of K1s) for (const Ti of Tis) for (const Td of Tds) {
+      P.K1 = K1; P.Ti = Ti; P.Td = Td;
+      if (!roots(clPoly()).every(p => p[0] < -1e-6)) continue;
+      const s = sim(); if (s.diverged) continue;
+      const rf = s.r[s.r.length - 1] >= 0 ? 1 : -1; let J = 0, pk = -1e9;
+      for (let i = 0; i < s.y.length; i++) { J += s.t[i] * Math.abs(s.e[i]) * 0.004 / R; pk = Math.max(pk, rf * s.y[i]); }
+      const os = (pk / R - 1) * 100, cost = J * (os > 8 ? 1 + (os - 8) / 4 : 1);
+      if (!best || cost < best.cost) best = { cost, K1, Ti, Td, os };
+    }
+    Object.assign(P, sv);
+    if (best) { P.K1 = best.K1; P.Ti = best.Ti; P.Td = best.Td; }
+    syncInputsUI(); upd();
+    btn.disabled = false; btn.textContent = best ? `Réglé ✓ (dépassement ${fmt(Math.max(best.os, 0))} %)` : "Aucun réglage stable trouvé";
+    setTimeout(() => { btn.textContent = "Auto-réglage PID"; }, 3500);
+  }, 30);
+}
+(function () {
+  const ob = document.querySelector('button[onclick="applyOptimal()"]'), row = document.createElement("div");
+  row.className = "row"; row.innerHTML = '<button id="btn_at" class="accent" title="Cherche K₁, Tᵢ, T_d qui minimisent l’erreur (ITAE) avec moins de 8 % de dépassement, pour les actions P, I, D cochées">Auto-réglage PID</button>';
+  ob.parentElement.after(row); $("btn_at").onclick = autoTune;
+})();
+
+/* ===== V4 : cible à détecter sur le radar de surveillance ===== */
+P.tgt = null; P.tmov = 0;
+const TGT = { cache: null, txt: "" };
+const wrap180 = a => { a = (a + 180) % 360; if (a < 0) a += 360; return a - 180; };
+const tgtAz = t => P.tgt ? P.tgt.az + (P.tmov && P.mode === "bal" ? 12 * t : 0) : 0;
+function tgtScan() {
+  const key = JSON.stringify([P.tgt, P.tmov, P.mode]);
+  if (TGT.cache && TGT.cache.S === S && TGT.cache.k === key) return TGT.cache;
+  const o = { S, k: key, phi: [], det: [] }; let ph = 0;
+  for (let i = 0; i < S.t.length; i++) { if (i > 0) ph += S.y[i] * 6 * (S.t[i] - S.t[i - 1]); o.phi.push(ph); }
+  if (P.tgt && P.mode === "bal") for (let i = 1; i < S.t.length; i++) {
+    const d0 = wrap180(o.phi[i - 1] - tgtAz(S.t[i - 1])), d1 = wrap180(o.phi[i] - tgtAz(S.t[i]));
+    if (d0 < 0 && d1 >= 0 && Math.abs(d1 - d0) < 90) o.det.push(S.t[i]);
+  }
+  return (TGT.cache = o);
+}
+(function () {
+  const box = document.createElement("div"); box.id = "tgtbox"; box.style.cssText = "display:none;flex-direction:column;gap:8px;font-size:13px";
+  box.innerHTML = '<div class="row"><button id="tg_clr">Retirer la cible</button><button id="tg_lock" style="display:none">Verrouiller la cible</button></div><label id="tg_movl" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="tg_mov"> Cible mobile (+12 °/s)</label><div id="tg_txt" class="mut"></div>';
+  $("rd").after(box);
+  $("tg_clr").onclick = () => { P.tgt = null; st = 0; };
+  $("tg_mov").onchange = e => { P.tmov = e.target.checked ? 1 : 0; st = 0; };
+  $("tg_lock").onclick = () => { if (!P.tgt) return; P.cons = Math.round(wrap180(P.tgt.az) * 10) / 10; syncInputsUI(); upd(); };
+  $("rd").addEventListener("click", e => {
+    if (P.sys !== "radar") return;
+    const r = $("rd").getBoundingClientRect(), x = (e.clientX - r.left) * 480 / r.width - 240, y = (e.clientY - r.top) * 480 / r.height - 230, d = Math.hypot(x, y);
+    if (d > 185) return;
+    let az = Math.atan2(x, -y) * 180 / PI; if (az < 0) az += 360;
+    P.tgt = { az, rng: Math.max(0.08, d / 185) }; st = 0;
+  });
+})();
+function tgtUI() {
+  const on = P.sys === "radar"; $("tgtbox").style.display = on ? "flex" : "none"; $("rd").style.cursor = on ? "crosshair" : "default";
+  if (!on) return;
+  $("tg_lock").style.display = P.mode === "trk" && P.tgt ? "" : "none"; $("tg_movl").style.display = P.mode === "bal" ? "flex" : "none";
+  let t = "Cliquez sur l’écran radar pour poser une cible.";
+  if (P.tgt) {
+    t = `Cible : azimut ${fmt(P.tgt.az)}°, distance ${fmt(P.tgt.rng * 100)} km. `;
+    if (P.mode === "bal") { const d = tgtScan().det; t += d.length ? `1ère détection à t = ${fmt(d[0])} s, ${d.length} passage(s) du faisceau` + (d.length > 1 ? `, période ${fmt(d[1] - d[0])} s (théorie 60/Ω = ${fmt(60 / Math.max(P.cons, 1e-6))} s).` : ".") : "Aucune détection : le faisceau ne l’a pas encore balayée."; }
+    else t += `Écart de pointage final : ${fmt(wrap180(P.tgt.az) - S.y[S.y.length - 1])}°.`;
+  }
+  if (t !== TGT.txt) { TGT.txt = t; $("tg_txt").textContent = t; }
+}
+const _rpc0 = renderPhysicalCanvas;
+renderPhysicalCanvas = function (idx) {
+  tgtUI();
+  if (P.sys !== "radar") { _rpc0(idx); return; }
+  const c = $("rd").getContext("2d"), cx = 240, cy = 230, R = 185, t = S.t[idx];
+  const ink = css("--ink"), bg = css("--bg"), grid = css("--grid"), teal = css("--t"), red = css("--r"), amb = css("--a"), mut = css("--mut");
+  const pos = (az, rng) => [cx + rng * R * Math.sin(az * PI / 180), cy - rng * R * Math.cos(az * PI / 180)];
+  if (P.mode === "trk") {
+    _rpc0(idx);
+    if (!P.tgt) return;
+    const [tx, ty] = pos(P.tgt.az, P.tgt.rng), err = wrap180(P.tgt.az) - S.y[idx];
+    c.strokeStyle = mut; c.lineWidth = 2.5; c.setLineDash([5, 4]); c.beginPath(); c.arc(tx, ty, 10, 0, 7); c.stroke(); c.setLineDash([]);
+    c.fillStyle = amb; c.beginPath(); c.arc(tx, ty, 4, 0, 7); c.fill();
+    c.fillStyle = Math.abs(err) <= 1.5 ? teal : red; c.font = "600 17px 'IBM Plex Mono',monospace";
+    c.fillText(Math.abs(err) <= 1.5 ? "Cible verrouillée" : `Écart : ${fmt(err)}°`, 22, 478); return;
+  }
+  const sc = tgtScan(), ph = (sc.phi[idx] || 0) * PI / 180, ok = isFinite(S.y[idx]);
+  c.clearRect(0, 0, 480, 480);
+  c.fillStyle = bg; c.beginPath(); c.arc(cx, cy, R + 10, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 4; c.stroke();
+  c.strokeStyle = grid; c.lineWidth = 1.8; [R / 3, 2 * R / 3, R].forEach(r => { c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke(); });
+  c.beginPath(); c.moveTo(cx - R, cy); c.lineTo(cx + R, cy); c.moveTo(cx, cy - R); c.lineTo(cx, cy + R); c.stroke();
+  c.fillStyle = mut; c.font = "11px 'IBM Plex Mono',monospace"; ["33 km", "67 km", "100 km"].forEach((l, i) => c.fillText(l, cx + 4, cy - (i + 1) * R / 3 + 13));
+  c.fillStyle = teal; for (let k = 0; k < 24; k++) { c.globalAlpha = 0.22 * (1 - k / 24); c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, ph - (k + 1) * 0.045 - PI / 2, ph - k * 0.045 - PI / 2); c.fill(); }
+  c.globalAlpha = 1;
+  if (P.tgt) {
+    const [tx, ty] = pos(tgtAz(t), P.tgt.rng);
+    c.strokeStyle = mut; c.lineWidth = 1.6; c.setLineDash([4, 4]); c.beginPath(); c.arc(tx, ty, 10, 0, 7); c.stroke(); c.setLineDash([]);
+    sc.det.filter(td => td <= t).forEach(td => {
+      const a = Math.exp(-(t - td) / 1.4); if (a < 0.04) return;
+      const [bx, by] = pos(tgtAz(td), P.tgt.rng); c.globalAlpha = a; c.fillStyle = amb; c.beginPath(); c.arc(bx, by, 8, 0, 7); c.fill();
+      c.strokeStyle = amb; c.lineWidth = 2; c.beginPath(); c.arc(bx, by, 8 + 12 * (1 - a), 0, 7); c.stroke(); c.globalAlpha = 1;
+    });
+  }
+  c.strokeStyle = red; c.lineWidth = 4.5; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + R * Math.sin(ph), cy - R * Math.cos(ph)); c.stroke();
+  c.fillStyle = ink; c.font = "600 20px 'IBM Plex Mono',monospace"; c.fillText(ok ? `Balayage Ω = ${fmt(S.y[idx])} tr/min` : "INSTABLE", 22, 456);
+  c.font = "600 15px 'IBM Plex Mono',monospace"; c.fillStyle = P.tgt && sc.det.some(td => td <= t) ? amb : mut;
+  c.fillText(!P.tgt ? "Cliquez pour poser une cible" : `Cible : ${sc.det.filter(td => td <= t).length} détection(s)`, 22, 478);
+};
+
+// Initialize default state
+setSignal("step");
+selectSystem("mcc");
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
